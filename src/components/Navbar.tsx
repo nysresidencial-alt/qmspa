@@ -45,12 +45,15 @@ export function Navbar() {
             </div>
 
             {/* Center: Desktop Nav */}
-            <nav className="hidden md:flex items-center justify-center gap-9 text-[13px] font-bold tracking-[0.16em] uppercase text-[#1e293b] dark:text-[#f1f5f9]">
+            <nav className="hidden md:flex items-center justify-center gap-7 lg:gap-8 text-[12.5px] font-bold tracking-[0.14em] uppercase text-[#1e293b] dark:text-[#f1f5f9]">
               <a href="#services" className="hover:text-[#009fe3] transition-colors">
                 SERVICIOS
               </a>
               <a href="#cases" className="hover:text-[#009fe3] transition-colors">
                 TRABAJOS
+              </a>
+              <a href="#reviews" className="hover:text-[#009fe3] transition-colors">
+                OPINIONES
               </a>
               <a href="#booking" className="hover:text-[#009fe3] transition-colors">
                 CITA
@@ -134,11 +137,19 @@ export function Navbar() {
               <span>Trabajos</span>
             </a>
             <a
-              href="#booking"
+              href="#reviews"
               onClick={() => setIsMobileMenuOpen(false)}
               className="flex items-baseline gap-3 text-3xl font-extrabold text-[#0f172a] dark:text-white hover:text-[#009fe3] transition-colors"
             >
               <span className="text-xs font-bold tracking-widest text-[#009fe3]">04</span>
+              <span>Opiniones Google</span>
+            </a>
+            <a
+              href="#booking"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-baseline gap-3 text-3xl font-extrabold text-[#0f172a] dark:text-white hover:text-[#009fe3] transition-colors"
+            >
+              <span className="text-xs font-bold tracking-widest text-[#009fe3]">05</span>
               <span>Cita</span>
             </a>
             <a
@@ -146,7 +157,7 @@ export function Navbar() {
               onClick={() => setIsMobileMenuOpen(false)}
               className="flex items-baseline gap-3 text-3xl font-extrabold text-[#0f172a] dark:text-white hover:text-[#009fe3] transition-colors"
             >
-              <span className="text-xs font-bold tracking-widest text-[#009fe3]">05</span>
+              <span className="text-xs font-bold tracking-widest text-[#009fe3]">06</span>
               <span>Visítanos</span>
             </a>
             <Link

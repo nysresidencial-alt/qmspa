@@ -3,6 +3,7 @@ import { Navbar } from "@/components/Navbar";
 import { Hero } from "@/components/Hero";
 import { ServicesSection } from "@/components/ServicesSection";
 import { RecentRepairsSection } from "@/components/RecentRepairsSection";
+import { ReviewsSection } from "@/components/ReviewsSection";
 import { BookingSection } from "@/components/BookingSection";
 import { LocationSection } from "@/components/LocationSection";
 import { Footer } from "@/components/Footer";
@@ -16,6 +17,7 @@ export default function Home() {
         <Hero />
         <ServicesSection />
         <RecentRepairsSection />
+        <ReviewsSection />
         <Suspense fallback={<div className="py-24 text-center text-zinc-500">Cargando agenda...</div>}>
           <BookingSection />
         </Suspense>
