@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ServiceCategory {
+  MECANICA
+  DESABOLLADURA_PINTURA
+  DETAILING
+  DIAGNOSTICO
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model Service {
+  id           String          @id @default(cuid())
+  slug         String          @unique
+  name         String
+  category     ServiceCategory
+  description  String
+  durationMin  Int             @default(60)
+  iconName     String?
+  priceFrom    Int?
+  appointments Appointment[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+}
+
+model Appointment {
+  id          String            @id @default(cuid())
+  clientName  String
+  clientPhone String
+  clientEmail String?
+  plateNumber String
+  brandModel  String?
+  serviceId   String
+  service     Service           @relation(fields: [serviceId], references: [id])
+  date        DateTime
+  status      AppointmentStatus @default(PENDING)
+  notes       String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([date])
+  @@index([plateNumber])
+}
+
+model ShowcaseWork {
+  id          String   @id @default(cuid())
+  title       String
+  category    String
+  beforeImage String
+  afterImage  String
+  vehicle     String
+  repairTime  String?
+  description String?
+  featured    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
