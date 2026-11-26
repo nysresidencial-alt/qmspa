@@ -154,3 +154,20 @@ body {
 .animate-ar-cue {
   animation: ar-cue 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
+
+/* Keyframes for smooth infinite reviews marquee */
+@keyframes marquee-slow {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+.animate-marquee-slow {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marquee-slow 65s linear infinite;
+}
+
+.animate-marquee-slow:hover {
+  animation-play-state: paused;
+}

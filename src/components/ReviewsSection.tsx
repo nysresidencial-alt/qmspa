@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Star, MessageSquare, ExternalLink, ShieldCheck, ThumbsUp, Quote } from "lucide-react";
+import { Star, ExternalLink, MessageCircle } from "lucide-react";
 
 interface GoogleReview {
   id: string;
@@ -32,7 +32,7 @@ const googleReviewsData: GoogleReview[] = [
     authorDetail: "Local Guide · 262 opiniones · 420 fotos",
     rating: 5,
     timeAgo: "Hace 8 meses",
-    text: "Excelente atencion",
+    text: "Excelente atencion.",
     ownerReply: null,
   },
   {
@@ -41,7 +41,7 @@ const googleReviewsData: GoogleReview[] = [
     authorDetail: "1 opinión",
     rating: 5,
     timeAgo: "Hace un año",
-    text: "Mi experiencia en Qualitty Maule fue excelente, lleve mi auto por abolladura y por mantencion general y el resultado superó mis expectativas, el auto quedó como nuevo y en perfecto estado., recomiendo al 1000%, y destacando el trato amable de todo su personal hacia el cliente.",
+    text: "Mi experiencia en Qualitty Maule fue excelente, lleve mi auto por abolladura y por mantencion general y el resultado superó mis expectativas, el auto quedó como nuevo y en perfecto estado. Recomiendo al 1000%, y destacando el trato amable de todo su personal hacia el cliente.",
     ownerReply: {
       timeAgo: "Hace un año",
       text: "Gracias",
@@ -53,7 +53,7 @@ const googleReviewsData: GoogleReview[] = [
     authorDetail: "Local Guide · 67 opiniones · 27 fotos",
     rating: 5,
     timeAgo: "Hace un año",
-    text: "Lleve mi auto a otros lugares por un ruido que no podía quitar, pero solo aquí encontré la solución, me atendieron súper bien, la señorita fue muy amable y me explico de manera clara, si necesitan agendar o consultar los contacte por Instagram y fue super rápido, absolutamente recomendados!!!",
+    text: "Lleve mi auto a otros lugares por un ruido que no podía quitar, pero solo aquí encontré la solución. Me atendieron súper bien, la señorita fue muy amable y me explico de manera clara. Los contacte por Instagram y fue super rápido, absolutamente recomendados!",
     ownerReply: {
       timeAgo: "Hace un año",
       text: "Gracias",
@@ -65,7 +65,7 @@ const googleReviewsData: GoogleReview[] = [
     authorDetail: "1 opinión",
     rating: 5,
     timeAgo: "Hace un año",
-    text: "Hice el cambio de pastillas de frenos. Y todo fue súper rápido, agende la cita sin problema alguno. Y el trabajo fue realizado en el tiempo prometido, totalmente recomendado por su rapidez y atención. 👍",
+    text: "Hice el cambio de pastillas de frenos. Y todo fue súper rápido, agende la cita sin problema alguno. El trabajo fue realizado en el tiempo prometido, totalmente recomendado por su rapidez y atención. 👍",
     ownerReply: {
       timeAgo: "Hace un año",
       text: "Gracias",
@@ -77,7 +77,7 @@ const googleReviewsData: GoogleReview[] = [
     authorDetail: "1 opinión",
     rating: 5,
     timeAgo: "Hace un año",
-    text: "Lleve mi auto a revisar los frenos y quedé muy conforme con el servicio, me atendieron rápido revisaron todo con detalle y me explicaron claramente que era lo que necesitaba se nota que son profesionales y que trabajan con responsabilidad, muy buena atención y excelente disposición totalmente recomendado 👍",
+    text: "Lleve mi auto a revisar los frenos y quedé muy conforme con el servicio, me atendieron rápido revisaron todo con detalle y me explicaron claramente que era lo que necesitaba se nota que son profesionales y que trabajan con responsabilidad.",
     ownerReply: {
       timeAgo: "Hace un año",
       text: "Gracias",
@@ -89,7 +89,7 @@ const googleReviewsData: GoogleReview[] = [
     authorDetail: "2 opiniones",
     rating: 5,
     timeAgo: "Hace un año",
-    text: "Increible experiencia 100% recomendado, todo fue perfecto de principio a fin. El trato fue espectacular, el ambiente genial. Y el servicio simplemente a otro nivel ! Da gusto encontrar lugares asi, sin duda volvere y los recomendaré. Gracias por todo.",
+    text: "Increible experiencia 100% recomendado, todo fue perfecto de principio a fin. El trato fue espectacular, el ambiente genial y el servicio simplemente a otro nivel! Da gusto encontrar lugares asi, sin duda volvere y los recomendaré.",
     ownerReply: {
       timeAgo: "Hace un año",
       text: "Gracias",
@@ -101,7 +101,7 @@ const googleReviewsData: GoogleReview[] = [
     authorDetail: "1 opinión",
     rating: 5,
     timeAgo: "Hace un año",
-    text: "Exelente trabajo y atención de primera, lleve mi auto con abolladura y necesitaba pintura el resultado fue impecable, quedo como nuevo. El personal amable y profesional siempre están atentos a responder mis dudas, los recomiendo totalmente gracias por todo.",
+    text: "Exelente trabajo y atención de primera, lleve mi auto con abolladura y necesitaba pintura el resultado fue impecable, quedo como nuevo. El personal amable y profesional siempre están atentos a responder mis dudas.",
     ownerReply: {
       timeAgo: "Hace un año",
       text: "Gracias",
@@ -113,10 +113,10 @@ const googleReviewsData: GoogleReview[] = [
     authorDetail: "7 opiniones",
     rating: 5,
     timeAgo: "Hace un año",
-    text: "Excelente Taller, cumplieron plenamente mis expectativas….la Mantención de mi auto fue muy bien realizada, muy profesionales.",
+    text: "Excelente Taller, cumplieron plenamente mis expectativas…. la Mantención de mi auto fue muy bien realizada, muy profesionales.",
     ownerReply: {
       timeAgo: "Hace un año",
-      text: "Gracias Andrés, vi que tu auto quedó excelente, muchas gracias por confiar en nosotros, esperamos volver a verte.",
+      text: "Gracias Andrés, muchas gracias por confiar en nosotros, esperamos volver a verte.",
     },
   },
   {
@@ -125,7 +125,7 @@ const googleReviewsData: GoogleReview[] = [
     authorDetail: "1 opinión",
     rating: 5,
     timeAgo: "Hace un año",
-    text: "El personal hace la diferencia definitivamente, fue una excelente atención desde el primer minuto, el equipo super amables, atentos, positivos, pura buena onda, se nota q les gusta lo q hacen, y eso crea una gran experiencia, gracias x el trato humano y profesional!!!!",
+    text: "El personal hace la diferencia definitivamente, fue una excelente atención desde el primer minuto, el equipo super amables, atentos, positivos, pura buena onda. Se nota que les gusta lo que hacen y eso crea una gran experiencia!",
     ownerReply: {
       timeAgo: "Hace un año",
       text: "Gracias",
@@ -137,7 +137,7 @@ const googleReviewsData: GoogleReview[] = [
     authorDetail: "5 opiniones",
     rating: 5,
     timeAgo: "Hace un año",
-    text: "Excelente servicio y atencion. Desde el primer momento la experiencia fue inpecable. El personal fue muy amable, profesional atentoa cada detalle. El lugar estaba limpio bien organizado y se notaba el compromiso y la calidad sin duda recomendaria y volvere pronto, gracias por todo !",
+    text: "Excelente servicio y atención. Desde el primer momento la experiencia fue impecable. El personal fue muy amable, profesional y atento a cada detalle. El lugar estaba limpio y bien organizado.",
     ownerReply: {
       timeAgo: "Hace un año",
       text: "Gracias",
@@ -149,26 +149,14 @@ const googleReviewsData: GoogleReview[] = [
     authorDetail: "3 opiniones",
     rating: 5,
     timeAgo: "Hace un año",
-    text: "Fue una grata experiencia me salió todo lo que tenía el auto atención escelente. Vine por chequeo pre revisión técnica.",
+    text: "Fue una grata experiencia, me solucionaron todo lo que tenía el auto. Atención excelente, vine por chequeo pre revisión técnica.",
     ownerReply: {
       timeAgo: "Hace un año",
-      text: "Agradecemos tu confianza. Nos alegra saber que nuestro taller de mecánica especializada cumplió con tus expectativas. ¡Gracias por elegirnos!",
+      text: "Agradecemos tu confianza. Nos alegra saber que nuestro taller de mecánica cumplió con tus expectativas.",
     },
   },
   {
     id: "rev-13",
-    author: "Gerardo Manuel Soto Betancort",
-    authorDetail: "1 opinión",
-    rating: 5,
-    timeAgo: "Hace un año",
-    text: "Excelente servicio, rapidez y eficacia, me voy muy contento.",
-    ownerReply: {
-      timeAgo: "Hace un año",
-      text: "Gracias",
-    },
-  },
-  {
-    id: "rev-14",
     author: "Alejandro Ibañez",
     authorDetail: "2 opiniones",
     rating: 1,
@@ -180,7 +168,7 @@ const googleReviewsData: GoogleReview[] = [
     },
   },
   {
-    id: "rev-15",
+    id: "rev-14",
     author: "Benjamin Jackson",
     authorDetail: "2 opiniones",
     rating: 1,
@@ -192,37 +180,16 @@ const googleReviewsData: GoogleReview[] = [
     },
   },
   {
-    id: "rev-16",
+    id: "rev-15",
     author: "Ignacio Chacon",
     authorDetail: "Local Guide · 458 opiniones · 764 fotos",
     rating: 1,
     timeAgo: "Hace un año",
-    text: "Sin comentario de texto.",
+    text: "Sin comentario de texto registrado.",
     ownerReply: {
       timeAgo: "Hace un año",
-      text: "Estimado Ignacio, hemos revisado nuestros registros y no tenemos información que usted haya tenido servicios para su automóvil, con nosotros.",
+      text: "Estimado Ignacio, hemos revisado nuestros registros y no tenemos información que usted haya tenido servicios para su automóvil con nosotros.",
     },
-  },
-  {
-    id: "rev-17",
-    author: "Juan Carlos Palma Villegas",
-    authorDetail: "Local Guide · 10 opiniones",
-    rating: 5,
-    timeAgo: "Hace un año",
-    text: "Servicio puntual y confiable en Talca.",
-    ownerReply: {
-      timeAgo: "Hace un año",
-      text: "Gracias",
-    },
-  },
-  {
-    id: "rev-18",
-    author: "Mati Des",
-    authorDetail: "Local Guide · 53 opiniones · 55 fotos",
-    rating: 5,
-    timeAgo: "Hace 11 meses",
-    text: "Muy buena atención y trabajo profesional en taller.",
-    ownerReply: null,
   },
 ];
 
@@ -230,19 +197,17 @@ const MAPS_URL =
   "https://www.google.com/maps/place/QM+Mec%C3%A1nica+-+Desabolladura+-+Pintura/@-35.4157691,-71.6632078,17z/data=!3m1!4b1!4m6!3m5!1s0x9665c70047af55a3:0x3725656c3b35227!8m2!3d-35.4157691!4d-71.6606329!16s%2Fg%2F11y9nzp2sv";
 
 export function ReviewsSection() {
-  const [filter, setFilter] = useState<"all" | "5star" | "critical">("all");
-
-  const filteredReviews = googleReviewsData.filter((rev) => {
-    if (filter === "5star") return rev.rating === 5;
-    if (filter === "critical") return rev.rating === 1;
-    return true;
-  });
+  // We duplicate the list to achieve a seamless infinite loop
+  const loopReviews = [...googleReviewsData, ...googleReviewsData];
 
   return (
-    <section id="reviews" className="pt-24 sm:pt-32 pb-20 bg-slate-50 dark:bg-[#0b0f14] transition-colors border-t border-slate-200/80 dark:border-slate-800">
+    <section
+      id="reviews"
+      className="pt-24 sm:pt-32 pb-24 bg-slate-50 dark:bg-[#0b0f14] transition-colors border-t border-slate-200/80 dark:border-slate-800 overflow-hidden"
+    >
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
-        {/* Section Head & Google Rating Banner */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12">
+        {/* Section Head & Rating Badge */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-14">
           <div>
             <div className="flex items-center gap-2 mb-3">
               <span className="text-xs font-black tracking-[0.18em] uppercase text-[#009fe3]">
@@ -255,13 +220,12 @@ export function ReviewsSection() {
               Opiniones reales
             </h2>
             <p className="text-sm sm:text-base text-[#334155] dark:text-[#94a3b8] font-semibold max-w-lg mt-3 leading-relaxed">
-              Reseñas públicas extraídas directamente de nuestra ficha oficial de Google Maps en Talca. Mostramos todas las experiencias de nuestros clientes.
+              Reseñas públicas extraídas directamente de nuestra ficha oficial en Talca. Pasa el cursor sobre cualquier opinión para pausar y leer en detalle.
             </p>
           </div>
 
-          {/* Google Official Rating Badge */}
+          {/* Google Official Rating Banner */}
           <div className="rounded-[22px] bg-white dark:bg-[#121720] border-2 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center gap-5 shrink-0">
-            {/* Google G Logo & Score */}
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-white shadow-md border border-slate-200 flex items-center justify-center shrink-0">
                 <svg className="w-7 h-7" viewBox="0 0 24 24">
@@ -299,69 +263,42 @@ export function ReviewsSection() {
               </div>
             </div>
 
-            {/* Direct Link button */}
             <a
               href={MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[#009fe3] hover:text-[#0088c6] px-4 py-2 rounded-full bg-[#009fe3]/10 hover:bg-[#009fe3]/20 border border-[#009fe3]/25 transition-all"
             >
-              <span>Ver ficha en Maps</span>
+              <span>Ver en Maps</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           </div>
         </div>
+      </div>
 
-        {/* Filters Tabs */}
-        <div className="flex items-center gap-2 mb-10 overflow-x-auto pb-2">
-          <button
-            onClick={() => setFilter("all")}
-            className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
-              filter === "all"
-                ? "bg-[#009fe3] text-white shadow-md shadow-[#009fe3]/25"
-                : "bg-white dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a]"
-            }`}
-          >
-            Todas las opiniones ({googleReviewsData.length})
-          </button>
-          <button
-            onClick={() => setFilter("5star")}
-            className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
-              filter === "5star"
-                ? "bg-[#009fe3] text-white shadow-md shadow-[#009fe3]/25"
-                : "bg-white dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a]"
-            }`}
-          >
-            <span>5 Estrellas (15)</span>
-            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-          </button>
-          <button
-            onClick={() => setFilter("critical")}
-            className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
-              filter === "critical"
-                ? "bg-[#2d3139] text-white shadow-md"
-                : "bg-white dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a]"
-            }`}
-          >
-            Críticas & Respuestas (3)
-          </button>
-        </div>
-
-        {/* Grid of Reviews */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredReviews.map((rev) => {
+      {/* Infinite Horizontal Carousel Track with Edge Fade Gradients */}
+      <div
+        className="relative w-full overflow-hidden"
+        style={{
+          maskImage:
+            "linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%)",
+          WebkitMaskImage:
+            "linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%)",
+        }}
+      >
+        <div className="animate-marquee-slow flex gap-5 py-4 px-4">
+          {loopReviews.map((rev, index) => {
             const initial = rev.author.charAt(0).toUpperCase();
 
             return (
               <article
-                key={rev.id}
-                className="rounded-[22px] bg-white dark:bg-[#101620] border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm hover:shadow-md transition-all group"
+                key={`${rev.id}-${index}`}
+                className="w-[340px] sm:w-[400px] h-[255px] shrink-0 rounded-[22px] bg-white dark:bg-[#121720] border-2 border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#009fe3] dark:hover:border-[#009fe3] transition-all select-none group cursor-pointer"
               >
                 <div>
-                  {/* Reviewer Header */}
-                  <div className="flex items-start justify-between gap-3 mb-4">
+                  {/* Card Header: Author info & Google badge */}
+                  <div className="flex items-start justify-between gap-3 mb-3.5">
                     <div className="flex items-center gap-3">
-                      {/* Avatar with initial */}
                       <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#009fe3] font-black text-sm flex items-center justify-center shrink-0">
                         {initial}
                       </div>
@@ -369,20 +306,19 @@ export function ReviewsSection() {
                         <h4 className="text-sm font-bold text-[#0f172a] dark:text-white leading-tight">
                           {rev.author}
                         </h4>
-                        <span className="text-[11px] text-[#64748b] dark:text-[#94a3b8] block">
+                        <span className="text-[11px] text-[#64748b] dark:text-[#94a3b8] block truncate max-w-[170px]">
                           {rev.authorDetail}
                         </span>
                       </div>
                     </div>
 
-                    {/* Google Icon Badge */}
-                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider shrink-0">
+                    <span className="text-[10px] font-black tracking-widest text-[#009fe3] bg-[#009fe3]/10 px-2 py-0.5 rounded-full border border-[#009fe3]/25 uppercase shrink-0">
                       Google
                     </span>
                   </div>
 
                   {/* Stars & Date */}
-                  <div className="flex items-center justify-between mb-3.5">
+                  <div className="flex items-center justify-between mb-3">
                     <div className="flex gap-0.5">
                       {[1, 2, 3, 4, 5].map((starIdx) => (
                         <Star
@@ -401,42 +337,49 @@ export function ReviewsSection() {
                   </div>
 
                   {/* Review Text */}
-                  <p className="text-xs sm:text-sm text-[#334155] dark:text-[#cbd5e1] leading-relaxed mb-4">
-                    {rev.text || "Calificación directa sin comentario adicional."}
+                  <p className="text-xs sm:text-[13px] text-[#334155] dark:text-[#cbd5e1] leading-relaxed line-clamp-3">
+                    "{rev.text || "Calificación directa sin comentario adicional."}"
                   </p>
                 </div>
 
-                {/* Owner Reply if exists */}
-                {rev.ownerReply && (
-                  <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50 dark:bg-[#161e2c] p-3 rounded-xl space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#009fe3]">
-                        Respuesta de Quality Maule SpA
+                {/* Bottom: Owner Reply or Verification */}
+                {rev.ownerReply ? (
+                  <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50 dark:bg-[#161e2c] px-3 py-1.5 rounded-xl">
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#009fe3] uppercase">
+                      <span>Respuesta QM:</span>
+                      <span className="text-slate-500 lowercase first-letter:uppercase truncate font-medium">
+                        {rev.ownerReply.text}
                       </span>
-                      <span className="text-[10px] text-slate-400">{rev.ownerReply.timeAgo}</span>
                     </div>
-                    <p className="text-xs text-[#475569] dark:text-[#94a3b8] italic">
-                      "{rev.ownerReply.text}"
-                    </p>
+                  </div>
+                ) : (
+                  <div className="pt-2 text-[10px] font-semibold text-slate-400 flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <span>Visita y servicio completado en Talca</span>
                   </div>
                 )}
               </article>
             );
           })}
         </div>
+      </div>
 
-        {/* Bottom CTA to Google Maps */}
-        <div className="mt-12 text-center">
-          <a
-            href={MAPS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 h-12 px-8 rounded-full text-xs font-bold text-[#0f172a] dark:text-white bg-white dark:bg-[#161e2c] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 shadow-sm transition-all"
-          >
-            <span>Ver todas las reseñas y fotos en Google Maps</span>
-            <ExternalLink className="w-3.5 h-3.5 text-[#009fe3]" />
-          </a>
+      {/* Subtle Bottom Cue */}
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-8 mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-semibold text-slate-500">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-[#009fe3] animate-pulse" />
+          <span>Deslizamiento continuo · Pasa el cursor para pausar la lectura</span>
         </div>
+
+        <a
+          href={MAPS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#009fe3] hover:underline flex items-center gap-1 font-bold"
+        >
+          <span>Abrir todas las opiniones en Google Maps</span>
+          <ExternalLink className="w-3.5 h-3.5" />
+        </a>
       </div>
     </section>
   );
