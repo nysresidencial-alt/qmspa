@@ -36,10 +36,11 @@ export default function RootLayout({
     <html lang="es" className="h-full antialiased scroll-smooth" suppressHydrationWarning>
       <head>
         <script
+          id="theme-initializer"
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                const theme = localStorage.getItem('qm-theme');
+                var theme = localStorage.getItem('qm-theme');
                 if (theme === 'dark') {
                   document.documentElement.classList.add('dark');
                 } else {
