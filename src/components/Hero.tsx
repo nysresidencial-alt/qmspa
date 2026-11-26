@@ -55,19 +55,25 @@ export function Hero() {
               Mecánica integral, desabolladura y pintura en cabina presurizada al horno 60°C. Precisión técnica y tintometría oficial en calle 9 Norte #1020, Talca.
             </p>
 
-            {/* Feature Pills */}
+            {/* Feature Pills: The Two Technical Pillars */}
             <div className="flex flex-wrap gap-2.5 mb-8">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 text-xs font-bold text-[#1e293b] dark:text-[#e2e8f0]">
+              <a
+                href="#services"
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 text-xs font-bold text-[#1e293b] dark:text-[#e2e8f0] hover:border-[#009fe3] transition-colors"
+              >
+                <Wrench className="w-3.5 h-3.5 text-[#009fe3]" />
+                <span>División Mecánica & Scanner</span>
+              </a>
+              <a
+                href="#services"
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 text-xs font-bold text-[#1e293b] dark:text-[#e2e8f0] hover:border-[#009fe3] transition-colors"
+              >
                 <Flame className="w-3.5 h-3.5 text-[#009fe3]" />
-                <span>Horno presurizado 60°C</span>
-              </div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 text-xs font-bold text-[#1e293b] dark:text-[#e2e8f0]">
+                <span>Cabina al Horno 60°C & Desabolladura</span>
+              </a>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 text-xs font-bold text-[#1e293b] dark:text-[#e2e8f0]">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#009fe3]" />
                 <span>Tintometría OEM computarizada</span>
-              </div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 text-xs font-bold text-[#1e293b] dark:text-[#e2e8f0]">
-                <Wrench className="w-3.5 h-3.5 text-[#009fe3]" />
-                <span>Cancha de estiraje láser</span>
               </div>
             </div>
 

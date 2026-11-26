@@ -236,6 +236,7 @@ export default function AdminPage() {
                       onChange={(e) => setCategory(e.target.value)}
                       className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
                     >
+                      <option value="mechanics">🔧 Mecánica & Scanner</option>
                       <option value="bodywork">Chapa & Estructura</option>
                       <option value="paint">Pintura al Horno</option>
                       <option value="polishing">Pulido y Detailing</option>

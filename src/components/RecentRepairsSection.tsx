@@ -5,7 +5,7 @@ import { SlidersHorizontal } from "lucide-react";
 
 interface RepairWork {
   id: string;
-  category: "bodywork" | "paint" | "polishing" | "wheels";
+  category: "mechanics" | "bodywork" | "paint" | "polishing" | "wheels";
   title: string;
   vehicle: string;
   tags: string[];
@@ -14,6 +14,24 @@ interface RepairWork {
 }
 
 const defaultRepairs: RepairWork[] = [
+  {
+    id: "case-mec-1",
+    category: "mechanics",
+    title: "Mantenimiento 40.000 km y kit de distribución",
+    vehicle: "Nissan Qashqai 2.0",
+    tags: ["Mantención por Pauta", "Kit Distribución", "Scanner OK"],
+    beforeImage: "https://images.unsplash.com/photo-1486006920555-c77dce18193b?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    id: "case-mec-2",
+    category: "mechanics",
+    title: "Sustitución de discos y pastillas cerámicas",
+    vehicle: "Toyota RAV4 Hybrid",
+    tags: ["Frenos Cerámicos", "Líquido DOT 4", "Garantía"],
+    beforeImage: "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?auto=format&fit=crop&w=800&q=80",
+  },
   {
     id: "case-1",
     category: "bodywork",
@@ -88,7 +106,7 @@ const defaultRepairs: RepairWork[] = [
   },
 ];
 
-type CategoryFilter = "all" | "bodywork" | "paint" | "polishing" | "wheels";
+type CategoryFilter = "all" | "mechanics" | "bodywork" | "paint" | "polishing" | "wheels";
 
 function BeforeAfterCard({ item }: { item: RepairWork }) {
   const [sliderPos, setSliderPos] = useState(0); // 0 = shows Antes; moves to reveal Después
@@ -228,6 +246,7 @@ export function RecentRepairsSection() {
         <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-white dark:bg-[#101620] border border-slate-200 dark:border-[#1e293b] w-fit mb-12 overflow-x-auto max-w-full shadow-sm">
           {[
             { id: "all", label: "Todos" },
+            { id: "mechanics", label: "🔧 Mecánica & Scanner" },
             { id: "bodywork", label: "Chapa & Estructura" },
             { id: "paint", label: "Pintura al Horno" },
             { id: "polishing", label: "Pulido & Detailing" },
