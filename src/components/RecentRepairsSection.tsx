@@ -17,110 +17,74 @@ const defaultRepairs: RepairWork[] = [
   {
     id: "case-1",
     category: "bodywork",
-    title: "Reparación de golpe trasero",
-    vehicle: "Compacto plateado",
-    tags: ["Chapa", "Pintura"],
+    title: "Reparación de choque lateral y guardafangos",
+    vehicle: "Toyota Hilux 2023",
+    tags: ["Cancha de Estiraje", "Pintura al Horno"],
     beforeImage: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
     afterImage: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "case-2",
     category: "bodywork",
-    title: "Abolladura de parking en puerta",
-    vehicle: "Berlina azul oscuro",
-    tags: ["Chapa"],
+    title: "Abolladura profunda en puerta y zócalo",
+    vehicle: "Mazda 3 Sport",
+    tags: ["Spotter Eléctrico", "Desabolladura"],
     beforeImage: "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=800&q=80",
     afterImage: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "case-3",
     category: "paint",
-    title: "Pintura completa en cabina",
-    vehicle: "Compacto rojo",
-    tags: ["Pintura"],
+    title: "Pintura completa en cabina presurizada 60°C",
+    vehicle: "Peugeot 208",
+    tags: ["Pintura al Horno", "Tintometría OEM"],
     beforeImage: "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=800&q=80",
     afterImage: "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "case-4",
     category: "paint",
-    title: "Rayón de llave, todo el lateral",
-    vehicle: "Berlina blanca",
-    tags: ["Pintura"],
+    title: "Rayón de llave en costado completo",
+    vehicle: "Volkswagen Amarok V6",
+    tags: ["Igualado de Color", "Barniz PPG"],
     beforeImage: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=800&q=80",
     afterImage: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "case-5",
     category: "polishing",
-    title: "Eliminación de remolinos",
-    vehicle: "Berlina negra",
-    tags: ["Pulido"],
+    title: "Eliminación de remolinos & Sellado 9H",
+    vehicle: "Hyundai Tucson 2022",
+    tags: ["Pulido Espejo", "Sellado Cerámico"],
     beforeImage: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
     afterImage: "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "case-6",
     category: "polishing",
-    title: "Recuperación de pintura oxidada",
-    vehicle: "SUV gris de unos años",
-    tags: ["Pulido"],
+    title: "Recuperación de brillo y barniz envejecido",
+    vehicle: "Ford Ranger XLT",
+    tags: ["Detailing", "Pulido en 3 Pasos"],
     beforeImage: "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80",
     afterImage: "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "case-7",
     category: "wheels",
-    title: "Llanta rozada en bordillo",
-    vehicle: "Compacto blanco",
-    tags: ["Llantas"],
+    title: "Restauración de llanta diamantada rozada",
+    vehicle: "Chevrolet Tracker",
+    tags: ["Llantas", "Torneado Diamante"],
     beforeImage: "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=800&q=80",
     afterImage: "https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "case-8",
     category: "wheels",
-    title: "Juego completo de llantas restaurado",
-    vehicle: "Juego de 4 llantas de aleación",
-    tags: ["Llantas"],
+    title: "Juego de 4 llantas en negro brillante",
+    vehicle: "Mitsubishi L200",
+    tags: ["Pintura Electrostática", "Llantas"],
     beforeImage: "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=800&q=80",
     afterImage: "https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "case-9",
-    category: "bodywork",
-    title: "Reconstrucción de esquina delantera",
-    vehicle: "SUV blanco",
-    tags: ["Chapa", "Pintura"],
-    beforeImage: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
-    afterImage: "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "case-10",
-    category: "paint",
-    title: "Abolladura en el portón",
-    vehicle: "Familiar gris oscuro",
-    tags: ["Chapa", "Pintura"],
-    beforeImage: "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=800&q=80",
-    afterImage: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "case-11",
-    category: "paint",
-    title: "Roces en el parachoques delantero",
-    vehicle: "SUV compacto verde oscuro",
-    tags: ["Pintura"],
-    beforeImage: "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=800&q=80",
-    afterImage: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "case-12",
-    category: "paint",
-    title: "Pintura por impactos de piedra",
-    vehicle: "Cupé deportivo azul marino",
-    tags: ["Pintura"],
-    beforeImage: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=800&q=80",
-    afterImage: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=800&q=80",
   },
 ];
 
@@ -164,7 +128,7 @@ function BeforeAfterCard({ item }: { item: RepairWork }) {
         onPointerUp={handlePointerUp}
         onMouseEnter={() => setSliderPos(50)}
         onMouseLeave={() => setSliderPos(0)}
-        className="relative w-full aspect-[4/3] rounded-[16px] overflow-hidden cursor-ew-resize bg-[#151517] border border-[#2a2a2e]"
+        className="relative w-full aspect-[4/3] rounded-[18px] overflow-hidden cursor-ew-resize bg-[#f1f5f9] dark:bg-[#151517] border border-[#e2e8f0] dark:border-[#2a2a2e] shadow-sm hover:shadow-md transition-shadow"
       >
         {/* Base Layer: ANTES */}
         <img
@@ -187,11 +151,11 @@ function BeforeAfterCard({ item }: { item: RepairWork }) {
           />
         </div>
 
-        {/* Badges */}
-        <span className="absolute top-3.5 left-3.5 text-[10px] font-black tracking-wider uppercase px-2.5 py-1 rounded bg-[#f4f4f5] text-[#0b0b0c] shadow-md pointer-events-none">
+        {/* Badges: ANTES in charcoal, DESPUÉS in QM Celeste */}
+        <span className="absolute top-3.5 left-3.5 text-[10px] font-black tracking-wider uppercase px-2.5 py-1 rounded-md bg-[#2d3139] text-white shadow-md pointer-events-none">
           ANTES
         </span>
-        <span className="absolute top-3.5 right-3.5 text-[10px] font-black tracking-wider uppercase px-2.5 py-1 rounded bg-[#e31b23] text-white shadow-md pointer-events-none">
+        <span className="absolute top-3.5 right-3.5 text-[10px] font-black tracking-wider uppercase px-2.5 py-1 rounded-md bg-[#009fe3] text-white shadow-md pointer-events-none">
           DESPUÉS
         </span>
 
@@ -201,8 +165,8 @@ function BeforeAfterCard({ item }: { item: RepairWork }) {
             className="absolute inset-y-0 w-[2px] bg-white shadow-lg pointer-events-none flex items-center justify-center"
             style={{ left: `${sliderPos}%` }}
           >
-            <div className="w-[30px] h-[30px] -ml-[14px] rounded-full bg-white text-black flex items-center justify-center shadow-2xl border border-black/20">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#0b0b0c]" />
+            <div className="w-[30px] h-[30px] -ml-[14px] rounded-full bg-white text-[#2d3139] flex items-center justify-center shadow-xl border border-slate-300">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#009fe3]" />
             </div>
           </div>
         )}
@@ -210,16 +174,18 @@ function BeforeAfterCard({ item }: { item: RepairWork }) {
 
       {/* Info Under Photo */}
       <div className="mt-3.5 space-y-1">
-        <h4 className="text-[17px] font-bold text-[#f4f4f5] group-hover:text-white transition-colors leading-snug">
+        <h4 className="text-[17px] font-bold text-[#0f172a] dark:text-[#f8fafc] group-hover:text-[#009fe3] transition-colors leading-snug">
           {item.title}
         </h4>
-        <div className="text-[13px] text-[#8c8c93]">{item.vehicle}</div>
+        <div className="text-[13px] font-medium text-[#64748b] dark:text-[#94a3b8]">
+          {item.vehicle}
+        </div>
 
         <div className="flex flex-wrap gap-1.5 pt-1.5">
           {item.tags.map((t, idx) => (
             <span
               key={idx}
-              className="text-[11px] font-medium text-[#8c8c93] px-2.5 py-0.5 rounded-full border border-[#3a3a40]"
+              className="text-[11px] font-semibold text-[#475569] dark:text-[#94a3b8] px-2.5 py-0.5 rounded-full bg-[#f1f5f9] dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b]"
             >
               {t}
             </span>
@@ -243,26 +209,26 @@ export function RecentRepairsSection() {
   const extraCount = Math.max(0, filtered.length - 8);
 
   return (
-    <section id="cases" className="pt-28 sm:pt-36 bg-[#0b0b0c]">
+    <section id="cases" className="pt-28 sm:pt-36 bg-[#f8fafc] dark:bg-[#090d12] transition-colors">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
         {/* Section Head */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
-            <span className="ar-label block mb-3">03 TRABAJOS</span>
-            <h2 className="ar-h2">Reparaciones recientes</h2>
+            <span className="ar-label block mb-3 text-[#009fe3]">03 TRABAJOS</span>
+            <h2 className="ar-h2 text-[#0f172a] dark:text-[#f8fafc]">Reparaciones recientes</h2>
           </div>
-          <p className="text-sm sm:text-base text-[#8c8c93] max-w-xs leading-relaxed">
-            Pasa por encima de una foto para ver el antes y el después.
+          <p className="text-sm sm:text-base text-[#475569] dark:text-[#94a3b8] max-w-sm leading-relaxed">
+            Pasa el cursor sobre la foto para ver el antes y el después con acabado de fábrica.
           </p>
         </div>
 
         {/* Tab Pills */}
-        <div className="flex items-center gap-2 p-1.5 rounded-full bg-[#151517] border border-[#2a2a2e] w-fit mb-12 overflow-x-auto max-w-full">
+        <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] w-fit mb-12 overflow-x-auto max-w-full shadow-sm">
           {[
             { id: "all", label: "Todos" },
-            { id: "bodywork", label: "Chapa" },
-            { id: "paint", label: "Pintura" },
-            { id: "polishing", label: "Pulido" },
+            { id: "bodywork", label: "Chapa & Estructura" },
+            { id: "paint", label: "Pintura al Horno" },
+            { id: "polishing", label: "Pulido & Detailing" },
             { id: "wheels", label: "Llantas" },
           ].map((tab) => (
             <button
@@ -271,10 +237,10 @@ export function RecentRepairsSection() {
                 setActiveTab(tab.id as CategoryFilter);
                 setShowAll(false);
               }}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+              className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
                 activeTab === tab.id
-                  ? "bg-white text-[#0b0b0c] shadow-sm"
-                  : "text-[#8c8c93] hover:text-[#f4f4f5]"
+                  ? "bg-[#009fe3] text-white shadow-md shadow-[#009fe3]/25"
+                  : "text-[#64748b] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
               }`}
             >
               {tab.label}
@@ -282,7 +248,7 @@ export function RecentRepairsSection() {
           ))}
         </div>
 
-        {/* Cases Grid (4 cols desktop, 3 cols tablet, 2 cols mobile) */}
+        {/* Cases Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-9">
           {visibleCases.map((item) => (
             <BeforeAfterCard key={item.id} item={item} />
@@ -294,7 +260,7 @@ export function RecentRepairsSection() {
           <div className="mt-14 text-center">
             <button
               onClick={() => setShowAll(!showAll)}
-              className="h-11 px-7 rounded-full text-xs font-bold text-white bg-[#151517] hover:bg-[#1c1c1f] border border-[#2a2a2e] transition-colors"
+              className="h-11 px-7 rounded-full text-xs font-bold text-[#2d3139] dark:text-white bg-white dark:bg-[#101620] hover:bg-slate-50 dark:hover:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] shadow-sm transition-colors"
             >
               {showAll ? "Ver menos" : `Ver más trabajos (${extraCount})`}
             </button>

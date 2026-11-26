@@ -17,20 +17,27 @@ export function Hero() {
   return (
     <section
       id="top"
-      className="relative min-h-[100svh] max-h-[980px] flex items-end overflow-hidden pb-12 sm:pb-16 pt-32"
+      className="relative min-h-[96svh] max-h-[960px] flex items-end overflow-hidden pb-12 sm:pb-16 pt-32 bg-white dark:bg-[#090d12] transition-colors"
     >
-      {/* Background Dark Workshop Backdrop */}
+      {/* Background Clean Workshop Backdrop with Celeste Radial Aura */}
       <div className="absolute inset-0 z-0">
         <div
-          className="w-full h-full bg-cover bg-center"
+          className="w-full h-full bg-cover bg-center transition-opacity"
           style={{
-            backgroundImage: `radial-gradient(circle at 65% 40%, rgba(227, 27, 35, 0.12) 0%, rgba(11, 11, 12, 0.85) 60%, #0b0b0c 100%), 
-            linear-gradient(to bottom, rgba(11, 11, 12, 0.45) 0%, rgba(11, 11, 12, 0.85) 80%, #0b0b0c 100%),
+            backgroundImage: `radial-gradient(circle at 70% 35%, rgba(0, 159, 227, 0.12) 0%, rgba(255, 255, 255, 0.88) 55%, #ffffff 100%), 
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.95) 85%, #ffffff 100%),
             url('https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1920&q=80')`,
           }}
         />
-        {/* Vignette & Gradients */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0c] via-transparent to-[#0b0b0c]/80" />
+        {/* Dark Mode Overlay */}
+        <div
+          className="absolute inset-0 hidden dark:block bg-cover bg-center"
+          style={{
+            backgroundImage: `radial-gradient(circle at 70% 35%, rgba(0, 168, 243, 0.15) 0%, rgba(9, 13, 18, 0.88) 60%, #090d12 100%), 
+            linear-gradient(to bottom, rgba(9, 13, 18, 0.4) 0%, rgba(9, 13, 18, 0.95) 85%, #090d12 100%),
+            url('https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1920&q=80')`,
+          }}
+        />
       </div>
 
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8 w-full relative z-10">
@@ -38,7 +45,7 @@ export function Hero() {
           {/* Left Block: H1 + Sub + CTAs */}
           <div className="max-w-2xl">
             {/* Title with Mask Reveal Animation */}
-            <h1 className="text-5xl sm:text-7xl lg:text-[96px] font-extrabold tracking-[-0.045em] text-[#f4f4f5] leading-[0.92] mb-5">
+            <h1 className="text-5xl sm:text-7xl lg:text-[94px] font-black tracking-[-0.045em] text-[#0f172a] dark:text-[#f8fafc] leading-[0.92] mb-5">
               <span className="block overflow-hidden">
                 <motion.span
                   initial={{ y: "110%" }}
@@ -54,7 +61,7 @@ export function Hero() {
                   initial={{ y: "110%" }}
                   animate={{ y: 0 }}
                   transition={{ duration: 0.9, delay: 0.12, ease: [0.2, 0.8, 0.2, 1] }}
-                  className="block text-[#f4f4f5]"
+                  className="block text-[#009fe3]"
                 >
                   la vida al coche
                 </motion.span>
@@ -66,9 +73,9 @@ export function Hero() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.3 }}
-              className="text-base sm:text-lg text-[#8c8c93] font-normal mb-8 max-w-lg"
+              className="text-base sm:text-lg text-[#475569] dark:text-[#94a3b8] font-normal mb-8 max-w-lg leading-relaxed"
             >
-              Chapa, pintura al horno, pulido y llantas. Taller de precisión en Talca, calle 9 Norte.
+              Mecánica integral, desabolladura y pintura al horno presurizado en Talca. Taller de precisión certificado en calle 9 Norte.
             </motion.p>
 
             {/* CTAs */}
@@ -76,17 +83,17 @@ export function Hero() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.4 }}
-              className="flex flex-wrap items-center gap-3"
+              className="flex flex-wrap items-center gap-3.5"
             >
               <a
                 href="#booking"
-                className="h-[54px] px-8 rounded-full font-bold text-sm text-white bg-[#e31b23] hover:bg-[#c4161d] transition-all flex items-center justify-center shadow-lg shadow-[#e31b23]/25 active:scale-95"
+                className="h-[52px] px-8 rounded-full font-bold text-sm text-white bg-[#009fe3] hover:bg-[#0088c6] transition-all flex items-center justify-center shadow-lg shadow-[#009fe3]/25 active:scale-95"
               >
                 Reservar valoración
               </a>
               <a
                 href="#cases"
-                className="h-[54px] px-7 rounded-full font-semibold text-sm text-[#f4f4f5] border border-[#f4f4f5] hover:bg-[#f4f4f5] hover:text-[#0b0b0c] transition-all flex items-center justify-center active:scale-95"
+                className="h-[52px] px-7 rounded-full font-bold text-sm text-[#2d3139] dark:text-[#f8fafc] border-2 border-[#2d3139]/20 dark:border-white/20 hover:border-[#2d3139] dark:hover:border-white transition-all flex items-center justify-center active:scale-95 bg-white/40 dark:bg-transparent backdrop-blur-sm"
               >
                 Ver nuestros trabajos
               </a>
@@ -96,7 +103,7 @@ export function Hero() {
           {/* Right Block: Process Beats & Scroll Cue */}
           <div className="flex flex-col items-start lg:items-end gap-6">
             {/* Beats Sequence */}
-            <ol className="flex items-center gap-4 sm:gap-6 border-b border-[#2a2a2e] pb-2 text-[11px] font-semibold tracking-[0.16em] uppercase text-[#8c8c93]">
+            <ol className="flex items-center gap-4 sm:gap-6 border-b border-[#e2e8f0] dark:border-[#1e293b] pb-2 text-[11px] font-bold tracking-[0.16em] uppercase text-[#64748b] dark:text-[#94a3b8]">
               {processBeats.map((beat) => {
                 const isActive = activeBeat === beat.id;
                 return (
@@ -104,7 +111,9 @@ export function Hero() {
                     key={beat.id}
                     onClick={() => setActiveBeat(beat.id)}
                     className={`cursor-pointer transition-colors relative pb-2 -mb-2 ${
-                      isActive ? "text-[#f4f4f5] border-b-2 border-[#e31b23]" : "hover:text-[#f4f4f5]"
+                      isActive
+                        ? "text-[#009fe3] dark:text-[#00a8f3] border-b-2 border-[#009fe3]"
+                        : "hover:text-[#0f172a] dark:hover:text-white"
                     }`}
                   >
                     {beat.label}
@@ -114,9 +123,9 @@ export function Hero() {
             </ol>
 
             {/* Scroll Cue */}
-            <div className="hidden lg:flex items-center gap-3 text-[10px] font-bold tracking-[0.2em] text-[#8c8c93] uppercase">
-              <span className="w-[1px] h-7 bg-[#2a2a2e] relative overflow-hidden block">
-                <span className="absolute inset-0 bg-[#f4f4f5] animate-ar-cue" />
+            <div className="hidden lg:flex items-center gap-3 text-[10px] font-bold tracking-[0.2em] text-[#64748b] dark:text-[#94a3b8] uppercase">
+              <span className="w-[1px] h-7 bg-[#cbd5e1] dark:bg-[#1e293b] relative overflow-hidden block">
+                <span className="absolute inset-0 bg-[#009fe3] animate-ar-cue" />
               </span>
               <span>DESLIZA</span>
             </div>

@@ -1,36 +1,42 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { Phone, Mail, MapPin } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="mt-32 pt-16 pb-10 border-t border-[#2a2a2e] bg-[#0b0b0c]">
+    <footer className="mt-32 pt-16 pb-12 border-t border-[#e2e8f0] dark:border-[#1e293b] bg-white dark:bg-[#090d12] transition-colors">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
         {/* Upper Grid (Brand + Nav + Contact Icons) */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start pb-16">
           {/* Logo & Lema (5 cols) */}
-          <div className="md:col-span-5 space-y-3">
-            <span className="text-2xl font-black tracking-tight text-white flex items-center">
-              QUALITY<span className="text-[#e31b23] ml-1">MAULE</span>
-            </span>
-            <p className="text-sm text-[#8c8c93] max-w-sm leading-relaxed">
-              Chapa, pintura al horno, pulido y restauración de llantas. Taller integral en Talca.
+          <div className="md:col-span-5 space-y-4">
+            <div className="relative h-12 w-40">
+              <Image
+                src="/logo-qm.png"
+                alt="Quality Maule SpA - QM Mecánica Automotriz"
+                fill
+                className="object-contain object-left"
+              />
+            </div>
+            <p className="text-sm text-[#475569] dark:text-[#94a3b8] max-w-sm leading-relaxed">
+              Mecánica automotriz integral, desabolladura y pintura al horno presurizado. Calidad garantizada en Talca, Región del Maule.
             </p>
           </div>
 
           {/* Nav Links (4 cols) */}
-          <div className="md:col-span-4 flex items-center gap-7 text-sm font-semibold tracking-wider uppercase text-[#8c8c93]">
-            <a href="#services" className="hover:text-white transition-colors">
+          <div className="md:col-span-4 flex items-center gap-7 text-sm font-bold tracking-wider uppercase text-[#475569] dark:text-[#94a3b8]">
+            <a href="#services" className="hover:text-[#009fe3] transition-colors">
               Servicios
             </a>
-            <a href="#cases" className="hover:text-white transition-colors">
+            <a href="#cases" className="hover:text-[#009fe3] transition-colors">
               Trabajos
             </a>
-            <a href="#booking" className="hover:text-white transition-colors">
+            <a href="#booking" className="hover:text-[#009fe3] transition-colors">
               Cita
             </a>
-            <a href="#visit" className="hover:text-white transition-colors">
+            <a href="#visit" className="hover:text-[#009fe3] transition-colors">
               Visítanos
             </a>
           </div>
@@ -38,16 +44,18 @@ export function Footer() {
           {/* Contact Icons (3 cols) */}
           <div className="md:col-span-3 flex items-center justify-start md:justify-end gap-3">
             <a
-              href="tel:+56958400000"
-              title="Llámanos"
-              className="w-11 h-11 rounded-full border border-[#3a3a40] flex items-center justify-center text-[#f4f4f5] hover:border-white transition-colors"
+              href="https://wa.me/56963936698"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="WhatsApp QM"
+              className="w-11 h-11 rounded-full border border-[#cbd5e1] dark:border-[#334155] flex items-center justify-center text-[#2d3139] dark:text-[#f8fafc] hover:border-[#009fe3] hover:text-[#009fe3] transition-colors bg-[#f8fafc] dark:bg-[#101620]"
             >
               <Phone className="w-4 h-4" />
             </a>
             <a
               href="mailto:contacto@qmspa.cl"
               title="Escríbenos"
-              className="w-11 h-11 rounded-full border border-[#3a3a40] flex items-center justify-center text-[#f4f4f5] hover:border-white transition-colors"
+              className="w-11 h-11 rounded-full border border-[#cbd5e1] dark:border-[#334155] flex items-center justify-center text-[#2d3139] dark:text-[#f8fafc] hover:border-[#009fe3] hover:text-[#009fe3] transition-colors bg-[#f8fafc] dark:bg-[#101620]"
             >
               <Mail className="w-4 h-4" />
             </a>
@@ -56,32 +64,32 @@ export function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               title="Cómo llegar"
-              className="w-11 h-11 rounded-full border border-[#3a3a40] flex items-center justify-center text-[#f4f4f5] hover:border-white transition-colors"
+              className="w-11 h-11 rounded-full border border-[#cbd5e1] dark:border-[#334155] flex items-center justify-center text-[#2d3139] dark:text-[#f8fafc] hover:border-[#009fe3] hover:text-[#009fe3] transition-colors bg-[#f8fafc] dark:bg-[#101620]"
             >
               <MapPin className="w-4 h-4" />
             </a>
           </div>
         </div>
 
-        {/* Wordmark Gigante Outline (Estilo AutoRevive) */}
-        <div className="py-6 text-center overflow-hidden border-y border-[#1c1c1f]">
+        {/* Wordmark Gigante Outline */}
+        <div className="py-6 text-center overflow-hidden border-y border-[#e2e8f0] dark:border-[#1e293b]">
           <span className="bigword block">QUALITY MAULE</span>
         </div>
 
         {/* Bottom Legal Row */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#8c8c93]">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#64748b] dark:text-[#94a3b8]">
           <div className="flex items-center gap-6">
-            <Link href="/admin" className="hover:text-white transition-colors font-semibold text-[#f4f4f5]">
+            <Link href="/admin" className="hover:text-[#009fe3] transition-colors font-bold text-[#009fe3]">
               Panel de Administración
             </Link>
-            <span className="hover:text-white cursor-pointer">Privacidad</span>
-            <span className="hover:text-white cursor-pointer">Condiciones</span>
+            <span className="hover:text-[#0f172a] dark:hover:text-white cursor-pointer">Privacidad</span>
+            <span className="hover:text-[#0f172a] dark:hover:text-white cursor-pointer">Condiciones</span>
           </div>
 
-          <p>© 2026 Quality Maule SpA. Todos los derechos reservados.</p>
+          <p>© 2026 Quality Maule SpA (qmspa.cl). Todos los derechos reservados.</p>
 
-          <p className="text-[11px] text-[#5e5e66]">
-            Desarrollado para Quality Maule SpA · Talca
+          <p className="text-[11px] text-[#94a3b8]">
+            Calle 9 Nte. 1020, 1040, Talca, Región del Maule
           </p>
         </div>
       </div>

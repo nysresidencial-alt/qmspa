@@ -1,24 +1,33 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #0b0b0c;
-  --surface: #151517;
-  --surface-2: #1c1c1f;
-  --surface-3: #232327;
-  --overlay: rgba(11, 11, 12, 0.88);
-  --line: #2a2a2e;
-  --line-strong: #3a3a40;
-  --text: #f4f4f5;
-  --text-2: #8c8c93;
-  --text-3: #5e5e66;
-  --accent: #e31b23;
-  --accent-hover: #c4161d;
-  --accent-2: #ff3b42;
-  --accent-text: #ff4d53;
-  --on-accent: #ffffff;
+  /* Default: Clean White Theme with QM Palette */
+  --bg: #ffffff;
+  --surface: #f8fafc;
+  --surface-2: #f1f5f9;
+  --surface-3: #e2e8f0;
+  --overlay: rgba(255, 255, 255, 0.92);
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --text: #0f172a;
+  --text-2: #475569;
+  --text-3: #94a3b8;
 
-  --shadow-popover: 0 12px 30px rgba(0, 0, 0, 0.5);
-  --shadow-fab: 0 10px 30px rgba(227, 27, 35, 0.35);
+  /* Official QM Brand Colors */
+  --qm-cyan: #009fe3;
+  --qm-cyan-hover: #0088c6;
+  --qm-cyan-light: #e0f2fe;
+  --qm-charcoal: #2d3139;
+  --qm-charcoal-light: #4b5260;
+
+  --accent: var(--qm-cyan);
+  --accent-hover: var(--qm-cyan-hover);
+  --accent-text: var(--qm-cyan);
+  --accent-secondary: var(--qm-charcoal);
+
+  --shadow-card: 0 4px 20px -2px rgba(0, 159, 227, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+  --shadow-popover: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+  --shadow-fab: 0 10px 25px rgba(0, 159, 227, 0.35);
 
   --radius-xs: 9px;
   --radius-sm: 12px;
@@ -26,6 +35,29 @@
   --radius-lg: 20px;
   --radius-xl: 22px;
   --radius-pill: 999px;
+}
+
+.dark {
+  /* Dark Mode */
+  --bg: #090d12;
+  --surface: #101620;
+  --surface-2: #161e2c;
+  --surface-3: #1f2a3c;
+  --overlay: rgba(9, 13, 18, 0.92);
+  --line: #1e293b;
+  --line-strong: #334155;
+  --text: #f8fafc;
+  --text-2: #94a3b8;
+  --text-3: #64748b;
+
+  --accent: #00a8f3;
+  --accent-hover: #009fe3;
+  --accent-text: #38bdf8;
+  --accent-secondary: #3d434d;
+
+  --shadow-card: 0 4px 25px -2px rgba(0, 0, 0, 0.5);
+  --shadow-popover: 0 12px 30px rgba(0, 0, 0, 0.6);
+  --shadow-fab: 0 10px 30px rgba(0, 168, 243, 0.35);
 }
 
 @theme inline {
@@ -41,6 +73,8 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-text: var(--accent-text);
+  --color-qm-cyan: var(--qm-cyan);
+  --color-qm-charcoal: var(--qm-charcoal);
 }
 
 html {
@@ -55,6 +89,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 /* Custom scrollbar */
@@ -69,16 +104,16 @@ body {
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #4e4e56;
+  background: var(--qm-cyan);
 }
 
 /* AutoRevive Typography & Outline Utilities */
 .ar-label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent-text);
+  color: var(--qm-cyan);
 }
 
 .ar-h2 {
@@ -99,7 +134,7 @@ body {
   user-select: none;
 }
 
-/* Keyframes for AutoRevive hero scroll cue and animations */
+/* Keyframes for AutoRevive hero scroll cue */
 @keyframes ar-cue {
   0% { transform: scaleY(0); transform-origin: top; }
   50% { transform: scaleY(1); transform-origin: top; }

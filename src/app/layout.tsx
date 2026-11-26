@@ -2,24 +2,28 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Quality Maule SpA | Taller Automotriz, Desabolladura y Pintura en Talca",
+  title: "Quality Maule SpA | QM Mecánica Automotriz, Desabolladura y Pintura en Talca",
   description:
-    "Taller automotriz integral en Talca: desabolladura y pintura al horno presurizado, mecánica general, mantención por pauta y pulido cerámico en 9 Norte.",
+    "Taller automotriz integral en Talca: mecánica general, mantenimiento por pauta, desabolladura, pintura al horno presurizado y pulido cerámico en calle 9 Norte.",
   keywords: [
     "taller mecanico talca",
+    "qm spa",
+    "quality maule",
+    "mecanica automotriz talca",
     "desabolladura y pintura talca",
     "pintura al horno talca",
-    "quality maule",
-    "qm spa",
-    "mantencion por pauta talca",
     "9 norte talca",
   ],
+  icons: {
+    icon: "/logo-qm.png",
+  },
   openGraph: {
-    title: "Quality Maule SpA · Taller Automotriz de Precisión en Talca",
+    title: "Quality Maule SpA · Taller Mecánico y Pintura en Talca",
     description:
-      "Desabolladura, pintura al horno presurizado y mecánica integral en calle 9 Norte, Talca.",
+      "Mecánica integral, desabolladura y pintura al horno presurizado en calle 9 Norte, Talca.",
     locale: "es_CL",
     type: "website",
+    images: ["/logo-qm.png"],
   },
 };
 
@@ -29,8 +33,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" className="h-full antialiased dark">
-      <body className="min-h-full flex flex-col bg-[#090b0e] text-[#f3f4f6]">
+    <html lang="es" className="h-full antialiased scroll-smooth" suppressHydrationWarning>
+      <body className="min-h-full flex flex-col bg-white dark:bg-[#090d12] text-[#0f172a] dark:text-[#f8fafc] transition-colors">
         {children}
       </body>
     </html>
