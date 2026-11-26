@@ -9,10 +9,14 @@ export function LocationSection() {
         {/* Section Head */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div>
-            <span className="ar-label block mb-3 text-[#009fe3]">05 VISÍTANOS</span>
-            <h2 className="ar-h2 text-[#0f172a] dark:text-[#f8fafc]">Encuentra el taller</h2>
+            <span className="text-xs font-black tracking-[0.16em] uppercase text-[#009fe3] block mb-3">
+              05 VISÍTANOS
+            </span>
+            <h2 className="text-4xl sm:text-6xl lg:text-[72px] font-black tracking-[-0.035em] text-[#0f172a] dark:text-[#f8fafc] leading-[0.95]">
+              Encuentra el taller
+            </h2>
           </div>
-          <p className="text-sm sm:text-base text-[#475569] dark:text-[#94a3b8] max-w-sm leading-relaxed">
+          <p className="text-sm sm:text-base text-[#334155] dark:text-[#94a3b8] font-semibold max-w-sm leading-relaxed">
             Trae tu vehículo a nuestro taller central en Talca. Estacionamiento privado para recepción de clientes.
           </p>
         </div>

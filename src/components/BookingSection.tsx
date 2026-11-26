@@ -146,18 +146,22 @@ export function BookingSection() {
         {/* Section Head */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div>
-            <span className="ar-label block mb-3 text-[#009fe3]">04 CITA</span>
-            <h2 className="ar-h2 text-[#0f172a] dark:text-[#f8fafc]">Reserva una valoración</h2>
+            <span className="text-xs font-black tracking-[0.16em] uppercase text-[#009fe3] block mb-3">
+              04 CITA
+            </span>
+            <h2 className="text-4xl sm:text-6xl lg:text-[72px] font-black tracking-[-0.035em] text-[#0f172a] dark:text-[#f8fafc] leading-[0.95]">
+              Reserva una valoración
+            </h2>
           </div>
-          <p className="text-sm sm:text-base text-[#475569] dark:text-[#94a3b8] max-w-sm leading-relaxed">
+          <p className="text-sm sm:text-base text-[#334155] dark:text-[#94a3b8] font-semibold max-w-sm leading-relaxed">
             Revisamos tu vehículo en nuestro taller en calle 9 Norte y te entregamos la cotización detallada en persona.
           </p>
         </div>
 
         {/* Wizard Container (Clean White surface in light mode) */}
-        <div className="rounded-[24px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-6 sm:p-12 shadow-xl shadow-slate-900/5">
+        <div className="rounded-[24px] bg-white dark:bg-[#101620] border border-slate-300 dark:border-[#1e293b] p-6 sm:p-12 shadow-xl shadow-slate-900/5">
           {/* 3 Steps Row Indicator */}
-          <div className="grid grid-cols-3 border-b border-[#e2e8f0] dark:border-[#1e293b] pb-6 mb-10 text-xs font-bold uppercase tracking-wider">
+          <div className="grid grid-cols-3 border-b border-slate-200 dark:border-[#1e293b] pb-6 mb-10 text-xs font-bold uppercase tracking-wider">
             <button
               onClick={() => setStep(1)}
               className={`text-left pb-2 transition-colors border-b-2 -mb-[25px] ${
@@ -255,10 +259,10 @@ export function BookingSection() {
                 </div>
 
                 {/* Interactive Wireframe Canvas / SVG representation */}
-                <div className="relative w-full aspect-[2/1] sm:aspect-[2.4/1] rounded-[20px] bg-white dark:bg-[#090d12] border border-[#e2e8f0] dark:border-[#1e293b] flex items-center justify-center overflow-hidden p-6 shadow-sm">
+                <div className="relative w-full aspect-[2/1] sm:aspect-[2.4/1] rounded-[20px] bg-slate-50 dark:bg-[#090d12] border-2 border-slate-200 dark:border-[#1e293b] flex items-center justify-center overflow-hidden p-6 shadow-inner">
                   <svg
                     viewBox="0 0 800 350"
-                    className="w-full h-full text-[#cbd5e1] dark:text-[#1e293b] stroke-current fill-none stroke-[2] opacity-80"
+                    className="w-full h-full text-slate-400 dark:text-slate-600 stroke-current fill-none stroke-[2.5]"
                   >
                     {currentView === "left" && (
                       <path d="M 80,240 L 150,240 A 50,50 0 0,1 250,240 L 530,240 A 50,50 0 0,1 630,240 L 720,240 C 740,240 750,220 740,190 L 710,170 C 690,140 650,110 520,105 L 340,105 C 260,110 200,140 160,170 L 90,185 C 70,190 60,210 70,230 Z" />
@@ -294,7 +298,7 @@ export function BookingSection() {
                           className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all shadow-md ${
                             isSelected
                               ? "bg-[#009fe3] border-white text-white shadow-[#009fe3]/50"
-                              : "bg-white dark:bg-[#161e2c] border-[#94a3b8] dark:border-[#334155] text-[#64748b] hover:border-[#009fe3] hover:text-[#009fe3]"
+                              : "bg-white dark:bg-[#161e2c] border-slate-400 dark:border-[#334155] text-slate-600 hover:border-[#009fe3] hover:text-[#009fe3]"
                           }`}
                         >
                           {isSelected ? <Check className="w-3.5 h-3.5" /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}

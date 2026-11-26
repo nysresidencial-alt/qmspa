@@ -128,7 +128,7 @@ function BeforeAfterCard({ item }: { item: RepairWork }) {
         onPointerUp={handlePointerUp}
         onMouseEnter={() => setSliderPos(50)}
         onMouseLeave={() => setSliderPos(0)}
-        className="relative w-full aspect-[4/3] rounded-[18px] overflow-hidden cursor-ew-resize bg-[#f1f5f9] dark:bg-[#151517] border border-[#e2e8f0] dark:border-[#2a2a2e] shadow-sm hover:shadow-md transition-shadow"
+        className="relative w-full aspect-[4/3] rounded-[18px] overflow-hidden cursor-ew-resize bg-slate-200 dark:bg-[#151517] border border-slate-200 dark:border-[#2a2a2e] shadow-sm hover:shadow-xl transition-all"
       >
         {/* Base Layer: ANTES */}
         <img
@@ -165,7 +165,7 @@ function BeforeAfterCard({ item }: { item: RepairWork }) {
             className="absolute inset-y-0 w-[2px] bg-white shadow-lg pointer-events-none flex items-center justify-center"
             style={{ left: `${sliderPos}%` }}
           >
-            <div className="w-[30px] h-[30px] -ml-[14px] rounded-full bg-white text-[#2d3139] flex items-center justify-center shadow-xl border border-slate-300">
+            <div className="w-[30px] h-[30px] -ml-[14px] rounded-full bg-white text-[#2d3139] flex items-center justify-center shadow-2xl border border-slate-300">
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#009fe3]" />
             </div>
           </div>
@@ -174,10 +174,10 @@ function BeforeAfterCard({ item }: { item: RepairWork }) {
 
       {/* Info Under Photo */}
       <div className="mt-3.5 space-y-1">
-        <h4 className="text-[17px] font-bold text-[#0f172a] dark:text-[#f8fafc] group-hover:text-[#009fe3] transition-colors leading-snug">
+        <h4 className="text-[17px] font-black text-[#0f172a] dark:text-[#f8fafc] group-hover:text-[#009fe3] transition-colors leading-snug">
           {item.title}
         </h4>
-        <div className="text-[13px] font-medium text-[#64748b] dark:text-[#94a3b8]">
+        <div className="text-[13px] font-semibold text-[#475569] dark:text-[#94a3b8]">
           {item.vehicle}
         </div>
 
@@ -185,7 +185,7 @@ function BeforeAfterCard({ item }: { item: RepairWork }) {
           {item.tags.map((t, idx) => (
             <span
               key={idx}
-              className="text-[11px] font-semibold text-[#475569] dark:text-[#94a3b8] px-2.5 py-0.5 rounded-full bg-[#f1f5f9] dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b]"
+              className="text-[11px] font-bold text-[#334155] dark:text-[#94a3b8] px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-[#1e293b]"
             >
               {t}
             </span>
@@ -209,21 +209,23 @@ export function RecentRepairsSection() {
   const extraCount = Math.max(0, filtered.length - 8);
 
   return (
-    <section id="cases" className="pt-28 sm:pt-36 bg-[#f8fafc] dark:bg-[#090d12] transition-colors">
+    <section id="cases" className="pt-28 sm:pt-36 bg-slate-50 dark:bg-[#0b0f14] transition-colors">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
-        {/* Section Head */}
+        {/* Section Head with guaranteed high-contrast typography */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
             <span className="ar-label block mb-3 text-[#009fe3]">03 TRABAJOS</span>
-            <h2 className="ar-h2 text-[#0f172a] dark:text-[#f8fafc]">Reparaciones recientes</h2>
+            <h2 className="text-4xl sm:text-6xl lg:text-[72px] font-black tracking-[-0.035em] text-[#0f172a] dark:text-[#f8fafc] leading-[0.95]">
+              Reparaciones recientes
+            </h2>
           </div>
-          <p className="text-sm sm:text-base text-[#475569] dark:text-[#94a3b8] max-w-sm leading-relaxed">
+          <p className="text-sm sm:text-base text-[#334155] dark:text-[#94a3b8] font-medium max-w-sm leading-relaxed">
             Pasa el cursor sobre la foto para ver el antes y el después con acabado de fábrica.
           </p>
         </div>
 
         {/* Tab Pills */}
-        <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] w-fit mb-12 overflow-x-auto max-w-full shadow-sm">
+        <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-white dark:bg-[#101620] border border-slate-200 dark:border-[#1e293b] w-fit mb-12 overflow-x-auto max-w-full shadow-sm">
           {[
             { id: "all", label: "Todos" },
             { id: "bodywork", label: "Chapa & Estructura" },
@@ -240,7 +242,7 @@ export function RecentRepairsSection() {
               className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
                 activeTab === tab.id
                   ? "bg-[#009fe3] text-white shadow-md shadow-[#009fe3]/25"
-                  : "text-[#64748b] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
+                  : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
               }`}
             >
               {tab.label}
@@ -260,7 +262,7 @@ export function RecentRepairsSection() {
           <div className="mt-14 text-center">
             <button
               onClick={() => setShowAll(!showAll)}
-              className="h-11 px-7 rounded-full text-xs font-bold text-[#2d3139] dark:text-white bg-white dark:bg-[#101620] hover:bg-slate-50 dark:hover:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] shadow-sm transition-colors"
+              className="h-11 px-7 rounded-full text-xs font-bold text-[#0f172a] dark:text-white bg-white dark:bg-[#101620] hover:bg-slate-100 dark:hover:bg-[#161e2c] border border-slate-200 dark:border-[#1e293b] shadow-sm transition-colors"
             >
               {showAll ? "Ver menos" : `Ver más trabajos (${extraCount})`}
             </button>

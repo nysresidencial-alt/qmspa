@@ -23,8 +23,8 @@ export function Navbar() {
       <header
         className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
           isScrolled
-            ? "bg-white/92 dark:bg-[#090d12]/92 backdrop-blur-md border-b border-[#e2e8f0] dark:border-[#1e293b] py-3 shadow-md shadow-slate-900/5 dark:shadow-black/50"
-            : "bg-transparent py-4 sm:py-5"
+            ? "bg-white/95 dark:bg-[#090d12]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 py-3 shadow-sm"
+            : "bg-white/80 dark:bg-[#090d12]/80 backdrop-blur-sm border-b border-slate-200/50 dark:border-slate-800/50 py-3.5 sm:py-4"
         }`}
       >
         <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
@@ -32,7 +32,7 @@ export function Navbar() {
             {/* Left: Official Brand Logo */}
             <div className="flex items-center">
               <Link href="/" className="flex items-center gap-2 group">
-                <div className="relative h-10 w-28 sm:h-12 sm:w-36 transition-transform group-hover:scale-105">
+                <div className="relative h-10 w-32 sm:h-12 sm:w-40 transition-transform group-hover:scale-105">
                   <Image
                     src="/logo-qm.png"
                     alt="Quality Maule SpA - QM Mecánica Automotriz"
@@ -45,7 +45,7 @@ export function Navbar() {
             </div>
 
             {/* Center: Desktop Nav */}
-            <nav className="hidden md:flex items-center justify-center gap-9 text-[13px] font-bold tracking-[0.16em] uppercase text-[#2d3139] dark:text-[#f4f4f5]/85">
+            <nav className="hidden md:flex items-center justify-center gap-9 text-[13px] font-bold tracking-[0.16em] uppercase text-[#1e293b] dark:text-[#f1f5f9]">
               <a href="#services" className="hover:text-[#009fe3] transition-colors">
                 SERVICIOS
               </a>
@@ -66,7 +66,7 @@ export function Navbar() {
 
               <Link
                 href="/admin"
-                className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3] px-3 py-1.5 rounded-full bg-[#f1f5f9] dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] transition-colors"
+                className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#334155] dark:text-[#94a3b8] hover:text-[#009fe3] px-3 py-1.5 rounded-full bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-[#1e293b] transition-colors"
                 title="Panel de Administración para gestionar fotos y citas"
               >
                 <span>Panel</span>
@@ -83,7 +83,7 @@ export function Navbar() {
               {/* Mobile menu button */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="md:hidden p-2 rounded-lg text-[#475569] dark:text-[#8c8c93] hover:text-[#009fe3] bg-[#f8fafc] dark:bg-[#151517] border border-[#e2e8f0] dark:border-[#2a2a2e]"
+                className="md:hidden p-2 rounded-lg text-[#334155] dark:text-[#94a3b8] hover:text-[#009fe3] bg-slate-100 dark:bg-[#151517] border border-slate-200 dark:border-[#2a2a2e]"
                 aria-label="Abrir menú"
               >
                 {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}

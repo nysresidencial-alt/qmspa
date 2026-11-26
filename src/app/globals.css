@@ -1,12 +1,15 @@
 @import "tailwindcss";
 
+/* Force Tailwind v4 to only activate dark: when .dark class is on an ancestor */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  /* Default: Clean White Theme with QM Palette */
+  /* Light Mode (Default: Clean White & Crisp Automotive Precision) */
   --bg: #ffffff;
-  --surface: #f8fafc;
-  --surface-2: #f1f5f9;
-  --surface-3: #e2e8f0;
-  --overlay: rgba(255, 255, 255, 0.92);
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #f1f5f9;
+  --overlay: rgba(255, 255, 255, 0.96);
   --line: #e2e8f0;
   --line-strong: #cbd5e1;
   --text: #0f172a;
@@ -25,8 +28,8 @@
   --accent-text: var(--qm-cyan);
   --accent-secondary: var(--qm-charcoal);
 
-  --shadow-card: 0 4px 20px -2px rgba(0, 159, 227, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
-  --shadow-popover: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+  --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+  --shadow-popover: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
   --shadow-fab: 0 10px 25px rgba(0, 159, 227, 0.35);
 
   --radius-xs: 9px;
@@ -43,7 +46,7 @@
   --surface: #101620;
   --surface-2: #161e2c;
   --surface-3: #1f2a3c;
-  --overlay: rgba(9, 13, 18, 0.92);
+  --overlay: rgba(9, 13, 18, 0.96);
   --line: #1e293b;
   --line-strong: #334155;
   --text: #f8fafc;
@@ -89,7 +92,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 /* Custom scrollbar */
@@ -110,18 +113,21 @@ body {
 /* AutoRevive Typography & Outline Utilities */
 .ar-label {
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-weight: 800;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--qm-cyan);
+  color: #009fe3;
 }
 
 .ar-h2 {
   font-size: clamp(38px, 5.5vw, 76px);
-  font-weight: 800;
+  font-weight: 900;
   line-height: 0.95;
-  letter-spacing: -0.035em;
-  color: var(--text);
+  letter-spacing: -0.04em;
+  color: #0f172a;
+}
+.dark .ar-h2 {
+  color: #f8fafc;
 }
 
 .bigword {
@@ -130,8 +136,11 @@ body {
   line-height: 0.9;
   letter-spacing: -0.04em;
   color: transparent;
-  -webkit-text-stroke: 1.5px var(--line-strong);
+  -webkit-text-stroke: 1.5px #94a3b8;
   user-select: none;
+}
+.dark .bigword {
+  -webkit-text-stroke: 1.5px #334155;
 }
 
 /* Keyframes for AutoRevive hero scroll cue */

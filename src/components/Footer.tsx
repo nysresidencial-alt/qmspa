@@ -72,12 +72,12 @@ export function Footer() {
         </div>
 
         {/* Wordmark Gigante Outline */}
-        <div className="py-6 text-center overflow-hidden border-y border-[#e2e8f0] dark:border-[#1e293b]">
+        <div className="py-8 text-center overflow-hidden border-y border-slate-200 dark:border-[#1e293b]">
           <span className="bigword block">QUALITY MAULE</span>
         </div>
 
         {/* Bottom Legal Row */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#64748b] dark:text-[#94a3b8]">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-semibold text-[#475569] dark:text-[#94a3b8]">
           <div className="flex items-center gap-6">
             <Link href="/admin" className="hover:text-[#009fe3] transition-colors font-bold text-[#009fe3]">
               Panel de Administración
