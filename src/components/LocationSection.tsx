@@ -1,130 +1,136 @@
 "use client";
 
-import { MapPin, Phone, Mail, Clock, Navigation, ShieldCheck } from "lucide-react";
+import { MapPin, Phone, Mail, Clock, Navigation } from "lucide-react";
 
 export function LocationSection() {
   return (
-    <section id="ubicacion" className="py-24 relative bg-[#06080b] border-t border-white/5">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          {/* Info Column (6 cols) */}
-          <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold uppercase tracking-wider">
-              <MapPin className="h-3.5 w-3.5" />
-              <span>Instalaciones en Talca</span>
+    <section id="visit" className="pt-28 sm:pt-36 bg-[#0b0b0c]">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
+        {/* Section Head */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div>
+            <span className="ar-label block mb-3">05 VISÍTANOS</span>
+            <h2 className="ar-h2">Encuentra el taller</h2>
+          </div>
+          <p className="text-sm sm:text-base text-[#8c8c93] max-w-xs leading-relaxed">
+            Trae el coche y lo miramos gratis. Aparcamiento para clientes en el taller.
+          </p>
+        </div>
+
+        {/* Grid (Map + Info) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+          {/* Left: Custom Dark Vector Map (7 cols) */}
+          <div className="lg:col-span-7 rounded-[22px] overflow-hidden bg-[#121214] border border-[#2a2a2e] relative min-h-[460px] flex items-center justify-center p-6 group">
+            {/* Dark Styled Map Roads and Blocks SVG */}
+            <svg
+              viewBox="0 0 800 460"
+              className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none opacity-90"
+            >
+              {/* Blocks */}
+              <rect x="20" y="20" width="160" height="90" rx="10" fill="#17181a" />
+              <rect x="210" y="20" width="220" height="90" rx="10" fill="#17181a" />
+              <rect x="460" y="20" width="310" height="90" rx="10" fill="#17181a" />
+
+              <rect x="20" y="140" width="160" height="150" rx="10" fill="#17181a" />
+              <rect x="210" y="140" width="220" height="150" rx="10" fill="#191a1d" />
+              <rect x="460" y="140" width="310" height="150" rx="10" fill="#17181a" />
+
+              <rect x="20" y="320" width="360" height="120" rx="10" fill="#17181a" />
+              <rect x="410" y="320" width="360" height="120" rx="10" fill="#17181a" />
+
+              {/* Streets (Avenidas de Talca) */}
+              <line x1="0" y1="125" x2="800" y2="125" stroke="#2a2a2e" strokeWidth="20" />
+              <line x1="0" y1="305" x2="800" y2="305" stroke="#2a2a2e" strokeWidth="20" />
+              <line x1="195" y1="0" x2="195" y2="460" stroke="#232327" strokeWidth="20" />
+              <line x1="445" y1="0" x2="445" y2="460" stroke="#2a2a2e" strokeWidth="26" />
+
+              {/* 9 Norte Road Label */}
+              <text x="50" y="129" fill="#5e5e66" fontSize="11" fontWeight="700" letterSpacing="0.1em">
+                CALLE 9 NORTE (POLO AUTOMOTRIZ TALCA)
+              </text>
+              <text x="450" y="220" fill="#5e5e66" fontSize="10" fontWeight="600" letterSpacing="0.08em" transform="rotate(90 450,220)">
+                2 ORIENTE
+              </text>
+            </svg>
+
+            {/* Glowing Workshop Map Pin */}
+            <a
+              href="https://maps.google.com/?q=9+Norte+1020+Talca"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative z-10 flex flex-col items-center group-hover:scale-105 transition-transform"
+            >
+              <div className="relative flex items-center justify-center">
+                <span className="w-12 h-12 rounded-full bg-[#e31b23]/25 animate-ping absolute" />
+                <div className="w-10 h-10 rounded-full bg-[#e31b23] text-white flex items-center justify-center shadow-2xl shadow-[#e31b23]/50">
+                  <MapPin className="w-5 h-5" />
+                </div>
+              </div>
+              <span className="mt-2.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold text-[#0b0b0c] bg-white group-hover:bg-[#e31b23] group-hover:text-white transition-colors shadow-xl">
+                Quality Maule SpA
+              </span>
+            </a>
+          </div>
+
+          {/* Right: Info Panel (5 cols) */}
+          <div className="lg:col-span-5 flex flex-col justify-between space-y-8">
+            <div className="space-y-6">
+              <div>
+                <span className="ar-label block mb-1">DIRECCIÓN</span>
+                <p className="text-xl font-extrabold text-[#f4f4f5]">
+                  Calle 9 Norte #1020 / #1040
+                </p>
+                <p className="text-sm text-[#8c8c93] mt-0.5">
+                  Talca, Región del Maule, Chile (Entre 2 y 3 Oriente)
+                </p>
+              </div>
+
+              <div>
+                <span className="ar-label block mb-1.5">HORARIO</span>
+                <div className="grid grid-cols-2 gap-y-1 text-sm">
+                  <span className="text-[#8c8c93]">Lunes a viernes</span>
+                  <span className="font-bold text-[#f4f4f5] text-right">08:30 – 18:30</span>
+                  <span className="text-[#8c8c93]">Sábado</span>
+                  <span className="font-bold text-[#f4f4f5] text-right">09:00 – 13:00</span>
+                  <span className="text-[#5e5e66]">Domingo</span>
+                  <span className="text-[#5e5e66] text-right">Cerrado</span>
+                </div>
+              </div>
+
+              <div>
+                <span className="ar-label block mb-1.5">CONTACTO</span>
+                <div className="space-y-1 text-sm font-semibold">
+                  <p>
+                    <a href="tel:+56958400000" className="text-[#f4f4f5] hover:text-[#e31b23] transition-colors">
+                      +56 9 5840 0000
+                    </a>
+                  </p>
+                  <p>
+                    <a href="mailto:contacto@qmspa.cl" className="text-[#8c8c93] hover:text-[#f4f4f5] transition-colors">
+                      contacto@qmspa.cl
+                    </a>
+                  </p>
+                </div>
+              </div>
             </div>
 
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
-              VISÍTANOS EN CALLE 9 NORTE
-            </h2>
-
-            <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
-              Estamos ubicados en el principal polo automotriz de Talca. Nuestras instalaciones
-              cuentan con boxes de recepción protegidos, cabina de secado presurizada, cancha de
-              estiraje de chasis y estacionamiento para clientes.
-            </p>
-
-            <div className="space-y-4 pt-2">
-              <div className="flex items-start gap-3.5 p-3.5 rounded-xl bg-white/[0.02] border border-white/5">
-                <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400 shrink-0 mt-0.5">
-                  <MapPin className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white uppercase tracking-wider">Dirección</p>
-                  <p className="text-sm text-zinc-300 mt-0.5">
-                    Calle 9 Norte #1020 / #1040, Talca, Región del Maule, Chile
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3.5 p-3.5 rounded-xl bg-white/[0.02] border border-white/5">
-                <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0 mt-0.5">
-                  <Clock className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white uppercase tracking-wider">
-                    Horario de Atención
-                  </p>
-                  <p className="text-sm text-zinc-300 mt-0.5">
-                    Lunes a Viernes: 08:30 a 18:30 hrs (Horario continuado)
-                  </p>
-                  <p className="text-xs text-zinc-400">Sábados: 09:00 a 13:00 hrs</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3.5 p-3.5 rounded-xl bg-white/[0.02] border border-white/5">
-                <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400 shrink-0 mt-0.5">
-                  <Phone className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-white uppercase tracking-wider">
-                    Contacto Directo
-                  </p>
-                  <p className="text-sm text-zinc-300 mt-0.5">
-                    Mesa central / WhatsApp: +56 9 5840 0000 · contacto@qmspa.cl
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-2 flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3 pt-4 border-t border-[#2a2a2e]">
               <a
                 href="https://maps.google.com/?q=9+Norte+1020+Talca"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 transition-all"
+                className="h-12 px-7 rounded-full font-bold text-xs text-white bg-[#e31b23] hover:bg-[#c4161d] transition-all flex items-center justify-center gap-2 active:scale-95"
               >
-                <Navigation className="h-4 w-4" />
-                <span>Cómo Llegar con Google Maps</span>
+                <Navigation className="w-3.5 h-3.5" />
+                <span>Cómo llegar</span>
               </a>
 
               <a
-                href="https://waze.com/ul?q=9+Norte+1020+Talca"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold text-xs text-zinc-200 bg-white/5 hover:bg-white/10 border border-white/10 transition-all"
+                href="#booking"
+                className="h-12 px-7 rounded-full font-semibold text-xs text-[#f4f4f5] border border-[#3a3a40] hover:border-white transition-all flex items-center justify-center active:scale-95"
               >
-                <span>Abrir en Waze</span>
+                Reservar valoración
               </a>
-            </div>
-          </div>
-
-          {/* Map Visual Card (6 cols) */}
-          <div className="lg:col-span-6">
-            <div className="rounded-3xl bg-[#0e131b] border border-white/10 p-6 shadow-2xl relative overflow-hidden">
-              <div className="h-72 w-full rounded-2xl bg-zinc-900 border border-white/5 flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
-                {/* Visual map graphics */}
-                <div className="absolute inset-0 bg-grid-pattern opacity-30" />
-                <div className="absolute -top-12 -right-12 w-48 h-48 bg-blue-600/20 rounded-full blur-2xl" />
-
-                <div className="relative z-10 flex flex-col items-center">
-                  <div className="w-14 h-14 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-xl shadow-blue-600/40 animate-pulse">
-                    <MapPin className="h-7 w-7" />
-                  </div>
-                  <h4 className="text-lg font-black text-white mt-4">QUALITY MAULE SpA</h4>
-                  <p className="text-xs text-zinc-400 mt-1 max-w-xs">
-                    Calle 9 Norte #1020 / #1040, Talca (Entre 2 y 3 Oriente)
-                  </p>
-                  <span className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-bold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400" /> Taller Abierto Hoy
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-5 grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                  <p className="font-bold text-white">Convenio Empresas & Flotas</p>
-                  <p className="text-zinc-400 text-[11px] mt-0.5">
-                    Facturación 30 días y prioridad de ingreso
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                  <p className="font-bold text-white">Todas las Marcas</p>
-                  <p className="text-zinc-400 text-[11px] mt-0.5">
-                    Asiáticos, americanos y europeos
-                  </p>
-                </div>
-              </div>
             </div>
           </div>
         </div>

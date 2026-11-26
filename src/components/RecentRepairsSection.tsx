@@ -1,362 +1,305 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  CarFront,
-  Clock,
-  Sparkles,
-  ChevronLeft,
-  ChevronRight,
-  ShieldCheck,
-  CheckCircle,
-  Maximize2,
-  SlidersHorizontal,
-} from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 
-interface RepairCase {
+interface RepairWork {
   id: string;
-  vehicle: string;
+  category: "bodywork" | "paint" | "polishing" | "wheels";
   title: string;
-  category: string;
-  damageDesc: string;
-  repairDesc: string;
-  duration: string;
+  vehicle: string;
   tags: string[];
-  // SVG representations or image URLs for Before & After
-  beforeColor: string;
-  afterColor: string;
-  beforeBadge: string;
-  afterBadge: string;
-  beforeDamageNote: string;
-  afterFinishNote: string;
+  beforeImage: string;
+  afterImage: string;
 }
 
-const repairCases: RepairCase[] = [
+const defaultRepairs: RepairWork[] = [
   {
     id: "case-1",
-    vehicle: "Toyota Hilux 2023",
-    title: "Desabolladura de Puerta y Costado Trasero + Pintura en Horno",
-    category: "Chapa & Pintura",
-    damageDesc: "Colisión lateral con deformación pronunciada en lámina de puerta y guardafangos trasero.",
-    repairDesc: "Tracción con spotter eléctrico, conformación de nervios sin masilla excesiva, aplicación de fondo epóxico y 2 capas de barniz PPG secado en horno a 60°C.",
-    duration: "4 días hábiles",
-    tags: ["Horno Presurizado", "Spotter Eléctrico", "Tintometría Oficial"],
-    beforeColor: "#475569",
-    afterColor: "#2563eb",
-    beforeBadge: "ESTADO INICIAL: CHOQUE LATERAL",
-    afterBadge: "FINALIZADO: ACABADO DE FÁBRICA",
-    beforeDamageNote: "Hundimiento de 45mm con quiebre de nervadura y desprendimiento de barniz",
-    afterFinishNote: "Curvatura original recuperada al 100%, tono igualado por espectrofotómetro",
+    category: "bodywork",
+    title: "Reparación de golpe trasero",
+    vehicle: "Compacto plateado",
+    tags: ["Chapa", "Pintura"],
+    beforeImage: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "case-2",
-    vehicle: "Mazda CX-5 2022 (Soul Red Crystal)",
-    title: "Reconstrucción Parachoques Frontal y Óptica Izquierda",
-    category: "Pintura Tricapa",
-    damageDesc: "Impacto frontal con fractura de soportes plásticos de parachoque y rayones profundos en capó.",
-    repairDesc: "Termofusión de plásticos automotrices, alineación milimétrica de luces con carrocería, igualación de color multicapa (Soul Red 46V) en cabina presurizada.",
-    duration: "3 días hábiles",
-    tags: ["Color Tricapa 46V", "Termofusión Plástica", "Secado Infrarrojo"],
-    beforeColor: "#334155",
-    afterColor: "#dc2626",
-    beforeBadge: "ESTADO INICIAL: FRACTURA FRONTAL",
-    afterBadge: "FINALIZADO: LÍNEA ORIGINAL MAZDA",
-    beforeDamageNote: "Parachoque descolgado, soportes rotos y panel rayado hasta la base",
-    afterFinishNote: "Profundidad metálica idéntica a fábrica, sin marcas de unión ni halos",
+    category: "bodywork",
+    title: "Abolladura de parking en puerta",
+    vehicle: "Berlina azul oscuro",
+    tags: ["Chapa"],
+    beforeImage: "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "case-3",
-    vehicle: "Ford Ranger 2021",
-    title: "Enderezado Estructural en Cancha de Estiraje + Puerta Pickup",
-    category: "Estructura Pesada",
-    damageDesc: "Impacto trasero con desalineación de puntas de chasis y portón abollado.",
-    repairDesc: "Medición y tracción en cancha de estiraje computarizada hasta recuperar cotas originales. Reparación y pintura completa de portalón trasero.",
-    duration: "5 días hábiles",
-    tags: ["Cancha de Estiraje", "Escuadra de Chasis", "Flotas & Pickups"],
-    beforeColor: "#1e293b",
-    afterColor: "#0284c7",
-    beforeBadge: "ESTADO INICIAL: CHASIS DESALINEADO",
-    afterBadge: "FINALIZADO: COTAS RECUPERADAS",
-    beforeDamageNote: "Desviación de 18mm en eje de chasis y descuadre de luces entre paneles",
-    afterFinishNote: "Tolerancia milimétrica certificada para inspección técnica y seguridad",
+    category: "paint",
+    title: "Pintura completa en cabina",
+    vehicle: "Compacto rojo",
+    tags: ["Pintura"],
+    beforeImage: "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    id: "case-4",
+    category: "paint",
+    title: "Rayón de llave, todo el lateral",
+    vehicle: "Berlina blanca",
+    tags: ["Pintura"],
+    beforeImage: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    id: "case-5",
+    category: "polishing",
+    title: "Eliminación de remolinos",
+    vehicle: "Berlina negra",
+    tags: ["Pulido"],
+    beforeImage: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    id: "case-6",
+    category: "polishing",
+    title: "Recuperación de pintura oxidada",
+    vehicle: "SUV gris de unos años",
+    tags: ["Pulido"],
+    beforeImage: "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    id: "case-7",
+    category: "wheels",
+    title: "Llanta rozada en bordillo",
+    vehicle: "Compacto blanco",
+    tags: ["Llantas"],
+    beforeImage: "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    id: "case-8",
+    category: "wheels",
+    title: "Juego completo de llantas restaurado",
+    vehicle: "Juego de 4 llantas de aleación",
+    tags: ["Llantas"],
+    beforeImage: "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    id: "case-9",
+    category: "bodywork",
+    title: "Reconstrucción de esquina delantera",
+    vehicle: "SUV blanco",
+    tags: ["Chapa", "Pintura"],
+    beforeImage: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    id: "case-10",
+    category: "paint",
+    title: "Abolladura en el portón",
+    vehicle: "Familiar gris oscuro",
+    tags: ["Chapa", "Pintura"],
+    beforeImage: "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    id: "case-11",
+    category: "paint",
+    title: "Roces en el parachoques delantero",
+    vehicle: "SUV compacto verde oscuro",
+    tags: ["Pintura"],
+    beforeImage: "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    id: "case-12",
+    category: "paint",
+    title: "Pintura por impactos de piedra",
+    vehicle: "Cupé deportivo azul marino",
+    tags: ["Pintura"],
+    beforeImage: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=800&q=80",
+    afterImage: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=800&q=80",
   },
 ];
 
-export function RecentRepairsSection() {
-  const [activeCaseIndex, setActiveCaseIndex] = useState(0);
-  const [sliderPosition, setSliderPosition] = useState(50); // percentage 0 to 100
+type CategoryFilter = "all" | "bodywork" | "paint" | "polishing" | "wheels";
+
+function BeforeAfterCard({ item }: { item: RepairWork }) {
+  const [sliderPos, setSliderPos] = useState(0); // 0 = shows Antes; moves to reveal Después
   const containerRef = useRef<HTMLDivElement>(null);
   const isDragging = useRef(false);
 
-  const activeCase = repairCases[activeCaseIndex];
-
-  const handleMove = useCallback((clientX: number) => {
+  const updatePosition = useCallback((clientX: number) => {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const x = clientX - rect.left;
-    const percentage = Math.max(5, Math.min(95, (x / rect.width) * 100));
-    setSliderPosition(percentage);
+    const percentage = Math.max(0, Math.min(100, (x / rect.width) * 100));
+    setSliderPos(percentage);
   }, []);
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    handleMove(e.touches[0].clientX);
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging.current) return;
-    handleMove(e.clientX);
-  };
-
-  const startDragging = () => {
+  const handlePointerDown = (e: React.PointerEvent) => {
     isDragging.current = true;
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    updatePosition(e.clientX);
   };
 
-  const stopDragging = () => {
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!isDragging.current) return;
+    updatePosition(e.clientX);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent) => {
     isDragging.current = false;
   };
 
   return (
-    <section id="reparaciones" className="py-24 relative bg-[#06080b] border-t border-white/5">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold uppercase tracking-wider mb-3">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Resultados Visibles</span>
-            </div>
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
-              REPARACIONES RECIENTES
-            </h2>
-            <p className="mt-3 text-zinc-400 max-w-xl text-sm sm:text-base">
-              Arrastra el control deslizante para comparar el daño inicial contra el acabado
-              entregado tras pasar por nuestra cabina de pintura y cancha de estiraje.
-            </p>
-          </div>
+    <article className="flex flex-col group select-none">
+      {/* Slider Viewport */}
+      <div
+        ref={containerRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onMouseEnter={() => setSliderPos(50)}
+        onMouseLeave={() => setSliderPos(0)}
+        className="relative w-full aspect-[4/3] rounded-[16px] overflow-hidden cursor-ew-resize bg-[#151517] border border-[#2a2a2e]"
+      >
+        {/* Base Layer: ANTES */}
+        <img
+          src={item.beforeImage}
+          alt={`Antes - ${item.title}`}
+          className="absolute inset-0 w-full h-full object-cover"
+        />
 
-          {/* Selector de caso */}
-          <div className="mt-6 md:mt-0 flex items-center gap-2">
-            <span className="text-xs font-semibold text-zinc-400 mr-2">
-              Caso {activeCaseIndex + 1} de {repairCases.length}
-            </span>
-            <button
-              onClick={() =>
-                setActiveCaseIndex((prev) => (prev > 0 ? prev - 1 : repairCases.length - 1))
-              }
-              className="p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-white transition-colors"
-              aria-label="Caso anterior"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() =>
-                setActiveCaseIndex((prev) => (prev < repairCases.length - 1 ? prev + 1 : 0))
-              }
-              className="p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-white transition-colors"
-              aria-label="Siguiente caso"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
+        {/* Clipped Layer: DESPUÉS */}
+        <div
+          className="absolute inset-0 w-full h-full overflow-hidden"
+          style={{
+            clipPath: `inset(0 calc(100% - ${sliderPos}%) 0 0)`,
+          }}
+        >
+          <img
+            src={item.afterImage}
+            alt={`Después - ${item.title}`}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
         </div>
 
-        {/* Case Switcher Tabs */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
-          {repairCases.map((item, idx) => (
+        {/* Badges */}
+        <span className="absolute top-3.5 left-3.5 text-[10px] font-black tracking-wider uppercase px-2.5 py-1 rounded bg-[#f4f4f5] text-[#0b0b0c] shadow-md pointer-events-none">
+          ANTES
+        </span>
+        <span className="absolute top-3.5 right-3.5 text-[10px] font-black tracking-wider uppercase px-2.5 py-1 rounded bg-[#e31b23] text-white shadow-md pointer-events-none">
+          DESPUÉS
+        </span>
+
+        {/* Dividing Handle */}
+        {sliderPos > 0 && sliderPos < 100 && (
+          <div
+            className="absolute inset-y-0 w-[2px] bg-white shadow-lg pointer-events-none flex items-center justify-center"
+            style={{ left: `${sliderPos}%` }}
+          >
+            <div className="w-[30px] h-[30px] -ml-[14px] rounded-full bg-white text-black flex items-center justify-center shadow-2xl border border-black/20">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#0b0b0c]" />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Info Under Photo */}
+      <div className="mt-3.5 space-y-1">
+        <h4 className="text-[17px] font-bold text-[#f4f4f5] group-hover:text-white transition-colors leading-snug">
+          {item.title}
+        </h4>
+        <div className="text-[13px] text-[#8c8c93]">{item.vehicle}</div>
+
+        <div className="flex flex-wrap gap-1.5 pt-1.5">
+          {item.tags.map((t, idx) => (
+            <span
+              key={idx}
+              className="text-[11px] font-medium text-[#8c8c93] px-2.5 py-0.5 rounded-full border border-[#3a3a40]"
+            >
+              {t}
+            </span>
+          ))}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function RecentRepairsSection() {
+  const [activeTab, setActiveTab] = useState<CategoryFilter>("all");
+  const [showAll, setShowAll] = useState(false);
+
+  const filtered =
+    activeTab === "all"
+      ? defaultRepairs
+      : defaultRepairs.filter((item) => item.category === activeTab);
+
+  const visibleCases = showAll ? filtered : filtered.slice(0, 8);
+  const extraCount = Math.max(0, filtered.length - 8);
+
+  return (
+    <section id="cases" className="pt-28 sm:pt-36 bg-[#0b0b0c]">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
+        {/* Section Head */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div>
+            <span className="ar-label block mb-3">03 TRABAJOS</span>
+            <h2 className="ar-h2">Reparaciones recientes</h2>
+          </div>
+          <p className="text-sm sm:text-base text-[#8c8c93] max-w-xs leading-relaxed">
+            Pasa por encima de una foto para ver el antes y el después.
+          </p>
+        </div>
+
+        {/* Tab Pills */}
+        <div className="flex items-center gap-2 p-1.5 rounded-full bg-[#151517] border border-[#2a2a2e] w-fit mb-12 overflow-x-auto max-w-full">
+          {[
+            { id: "all", label: "Todos" },
+            { id: "bodywork", label: "Chapa" },
+            { id: "paint", label: "Pintura" },
+            { id: "polishing", label: "Pulido" },
+            { id: "wheels", label: "Llantas" },
+          ].map((tab) => (
             <button
-              key={item.id}
+              key={tab.id}
               onClick={() => {
-                setActiveCaseIndex(idx);
-                setSliderPosition(50);
+                setActiveTab(tab.id as CategoryFilter);
+                setShowAll(false);
               }}
-              className={`p-4 rounded-xl text-left border transition-all ${
-                activeCaseIndex === idx
-                  ? "bg-blue-600/10 border-blue-500/50 shadow-lg shadow-blue-500/10"
-                  : "bg-white/[0.02] border-white/5 hover:border-white/15"
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                activeTab === tab.id
+                  ? "bg-white text-[#0b0b0c] shadow-sm"
+                  : "text-[#8c8c93] hover:text-[#f4f4f5]"
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-blue-400">
-                  {item.category}
-                </span>
-                <span className="text-[11px] text-zinc-400 flex items-center gap-1">
-                  <Clock className="h-3 w-3" />
-                  {item.duration}
-                </span>
-              </div>
-              <h4 className="text-sm font-bold text-white mt-1 line-clamp-1">{item.vehicle}</h4>
-              <p className="text-xs text-zinc-400 mt-0.5 line-clamp-1">{item.title}</p>
+              {tab.label}
             </button>
           ))}
         </div>
 
-        {/* Before / After Interactive Container */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Main Visual Slider (8 cols) */}
-          <div className="lg:col-span-8">
-            <div
-              ref={containerRef}
-              onMouseDown={startDragging}
-              onMouseUp={stopDragging}
-              onMouseLeave={stopDragging}
-              onMouseMove={handleMouseMove}
-              onTouchMove={handleTouchMove}
-              className="relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-[#0b0e14] cursor-ew-resize select-none"
-            >
-              {/* After Layer (Full width underneath) */}
-              <div className="absolute inset-0 flex flex-col justify-between p-6 sm:p-8 bg-gradient-to-br from-[#0c1322] via-[#0f172a] to-[#0a0e17]">
-                {/* Visual Representation of Vehicle After QM Work */}
-                <div className="absolute inset-0 flex items-center justify-center opacity-90 pointer-events-none">
-                  <div className="w-full max-w-lg px-4 flex flex-col items-center">
-                    <div className="w-48 h-48 sm:w-64 sm:h-64 rounded-full bg-blue-500/10 border border-blue-500/30 flex items-center justify-center relative shadow-2xl shadow-blue-500/20">
-                      <div className="w-36 h-36 sm:w-48 sm:h-48 rounded-full bg-gradient-to-tr from-blue-600/30 to-amber-400/20 flex items-center justify-center">
-                        <CarFront className="w-20 h-20 sm:w-28 sm:h-28 text-white drop-shadow-lg" />
-                      </div>
-                      <div className="absolute -top-3 px-3 py-1 rounded-full bg-emerald-500 text-black text-[11px] font-black uppercase tracking-wider shadow-lg">
-                        100% Restaurado
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Top Badge: Despues */}
-                <div className="relative z-10 flex justify-end">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold uppercase tracking-wider backdrop-blur-md">
-                    <CheckCircle className="h-3.5 w-3.5" />
-                    <span>DESPUÉS · ENTREGA QM</span>
-                  </div>
-                </div>
-
-                {/* Bottom Spec */}
-                <div className="relative z-10 max-w-md ml-auto text-right">
-                  <p className="text-xs sm:text-sm font-semibold text-white bg-black/60 backdrop-blur-md p-3 rounded-xl border border-white/10 inline-block">
-                    {activeCase.afterFinishNote}
-                  </p>
-                </div>
-              </div>
-
-              {/* Before Layer (Clipped to sliderPosition) */}
-              <div
-                className="absolute inset-y-0 left-0 overflow-hidden"
-                style={{ width: `${sliderPosition}%` }}
-              >
-                <div
-                  className="absolute inset-y-0 left-0 flex flex-col justify-between p-6 sm:p-8 bg-gradient-to-br from-[#1a1c23] via-[#14151b] to-[#0e0f14]"
-                  style={{
-                    width: containerRef.current ? `${containerRef.current.offsetWidth}px` : "100%",
-                  }}
-                >
-                  {/* Visual Representation of Damaged Vehicle */}
-                  <div className="absolute inset-0 flex items-center justify-center opacity-75 pointer-events-none">
-                    <div className="w-full max-w-lg px-4 flex flex-col items-center">
-                      <div className="w-48 h-48 sm:w-64 sm:h-64 rounded-full bg-red-500/10 border border-dashed border-red-500/40 flex items-center justify-center relative">
-                        <div className="w-36 h-36 sm:w-48 sm:h-48 rounded-full bg-gradient-to-tr from-zinc-800 to-zinc-900 flex items-center justify-center">
-                          <CarFront className="w-20 h-20 sm:w-28 sm:h-28 text-zinc-400" />
-                        </div>
-                        <div className="absolute -top-3 px-3 py-1 rounded-full bg-rose-600 text-white text-[11px] font-black uppercase tracking-wider shadow-lg">
-                          Impacto / Rayones
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Top Badge: Antes */}
-                  <div className="relative z-10 flex justify-start">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-400 text-xs font-bold uppercase tracking-wider backdrop-blur-md">
-                      <span>ANTES · RECEPCIÓN EN TALLER</span>
-                    </div>
-                  </div>
-
-                  {/* Bottom Spec */}
-                  <div className="relative z-10 max-w-md text-left">
-                    <p className="text-xs sm:text-sm font-semibold text-zinc-300 bg-black/60 backdrop-blur-md p-3 rounded-xl border border-white/10 inline-block">
-                      {activeCase.beforeDamageNote}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Draggable Divider Handle */}
-              <div
-                className="absolute inset-y-0 w-1 bg-white shadow-[0_0_15px_rgba(255,255,255,0.7)] cursor-ew-resize flex items-center justify-center pointer-events-none"
-                style={{ left: `${sliderPosition}%` }}
-              >
-                <div className="w-8 h-8 -ml-3.5 rounded-full bg-white text-black font-black text-xs flex items-center justify-center shadow-2xl border-2 border-blue-500 pointer-events-auto">
-                  <SlidersHorizontal className="h-4 w-4 text-blue-600" />
-                </div>
-              </div>
-            </div>
-
-            {/* Slider Drag Hint */}
-            <div className="flex items-center justify-between text-xs text-zinc-400 mt-3 px-1">
-              <span>◀ Daño al ingresar</span>
-              <span className="font-semibold text-blue-400">
-                Desliza con el cursor o el dedo para comparar
-              </span>
-              <span>Acabado QM entregado ▶</span>
-            </div>
-          </div>
-
-          {/* Case Technical Report (4 cols) */}
-          <div className="lg:col-span-4 rounded-2xl bg-[#0f141d] p-6 border border-white/10 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                  {activeCase.category}
-                </span>
-                <span className="text-xs text-zinc-400 font-medium flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5 text-amber-400" />
-                  {activeCase.duration}
-                </span>
-              </div>
-
-              <h3 className="text-xl font-black text-white">{activeCase.vehicle}</h3>
-              <p className="text-xs font-semibold text-zinc-400 mt-1">{activeCase.title}</p>
-
-              <div className="mt-5 space-y-4">
-                <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5">
-                  <p className="text-[11px] uppercase font-bold text-rose-400 tracking-wider">
-                    Condición de Ingreso
-                  </p>
-                  <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
-                    {activeCase.damageDesc}
-                  </p>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5">
-                  <p className="text-[11px] uppercase font-bold text-emerald-400 tracking-wider">
-                    Solución QM Aplicada
-                  </p>
-                  <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
-                    {activeCase.repairDesc}
-                  </p>
-                </div>
-              </div>
-
-              {/* Tags */}
-              <div className="mt-5 flex flex-wrap gap-1.5">
-                {activeCase.tags.map((tag, idx) => (
-                  <span
-                    key={idx}
-                    className="text-[10px] font-semibold text-zinc-300 px-2 py-0.5 rounded bg-white/5 border border-white/10"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-6 pt-4 border-t border-white/10">
-              <a
-                href="#reservas"
-                className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-xs text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-600/30 transition-all"
-              >
-                <span>Cotizar reparación para mi auto</span>
-              </a>
-            </div>
-          </div>
+        {/* Cases Grid (4 cols desktop, 3 cols tablet, 2 cols mobile) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-9">
+          {visibleCases.map((item) => (
+            <BeforeAfterCard key={item.id} item={item} />
+          ))}
         </div>
+
+        {/* Show More Button */}
+        {filtered.length > 8 && (
+          <div className="mt-14 text-center">
+            <button
+              onClick={() => setShowAll(!showAll)}
+              className="h-11 px-7 rounded-full text-xs font-bold text-white bg-[#151517] hover:bg-[#1c1c1f] border border-[#2a2a2e] transition-colors"
+            >
+              {showAll ? "Ver menos" : `Ver más trabajos (${extraCount})`}
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );

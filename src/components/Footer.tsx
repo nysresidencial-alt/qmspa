@@ -1,105 +1,87 @@
 "use client";
 
 import Link from "next/link";
-import { Wrench, Phone, Mail, MapPin, Shield } from "lucide-react";
+import { Phone, Mail, MapPin } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="bg-[#05070a] border-t border-white/10 text-zinc-400 text-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
-          {/* Brand Col */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center text-white">
-                <Wrench className="h-4 w-4" />
-              </div>
-              <span className="text-base font-black tracking-tight text-white">
-                QUALITY <span className="text-blue-500">MAULE</span> SpA
-              </span>
-            </div>
-            <p className="text-zinc-400 leading-relaxed text-xs">
-              Taller integral de desabolladura, pintura al horno y mecánica general en Talca.
-              Estándares de fábrica y atención personalizada para particulares y flotas.
+    <footer className="mt-32 pt-16 pb-10 border-t border-[#2a2a2e] bg-[#0b0b0c]">
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
+        {/* Upper Grid (Brand + Nav + Contact Icons) */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start pb-16">
+          {/* Logo & Lema (5 cols) */}
+          <div className="md:col-span-5 space-y-3">
+            <span className="text-2xl font-black tracking-tight text-white flex items-center">
+              QUALITY<span className="text-[#e31b23] ml-1">MAULE</span>
+            </span>
+            <p className="text-sm text-[#8c8c93] max-w-sm leading-relaxed">
+              Chapa, pintura al horno, pulido y restauración de llantas. Taller integral en Talca.
             </p>
-            <p className="text-[11px] text-zinc-500">RUT: 76.xxx.xxx-x · Talca, Chile</p>
           </div>
 
-          {/* Quick Links */}
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
-              Navegación
-            </h4>
-            <ul className="space-y-2.5">
-              <li>
-                <a href="#servicios" className="hover:text-white transition-colors">
-                  Lo Que Hacemos
-                </a>
-              </li>
-              <li>
-                <a href="#reparaciones" className="hover:text-white transition-colors">
-                  Reparaciones Recientes (Antes / Después)
-                </a>
-              </li>
-              <li>
-                <a href="#reservas" className="hover:text-white transition-colors">
-                  Agendar Cita Online
-                </a>
-              </li>
-              <li>
-                <a href="#ubicacion" className="hover:text-white transition-colors">
-                  Ubicación & Horarios
-                </a>
-              </li>
-            </ul>
+          {/* Nav Links (4 cols) */}
+          <div className="md:col-span-4 flex items-center gap-7 text-sm font-semibold tracking-wider uppercase text-[#8c8c93]">
+            <a href="#services" className="hover:text-white transition-colors">
+              Servicios
+            </a>
+            <a href="#cases" className="hover:text-white transition-colors">
+              Trabajos
+            </a>
+            <a href="#booking" className="hover:text-white transition-colors">
+              Cita
+            </a>
+            <a href="#visit" className="hover:text-white transition-colors">
+              Visítanos
+            </a>
           </div>
 
-          {/* Services */}
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
-              Especialidades
-            </h4>
-            <ul className="space-y-2.5">
-              <li>Desabolladura en Cancha de Estiraje</li>
-              <li>Pintura al Horno Presurizado</li>
-              <li>Mantención por Kilometraje / Pauta</li>
-              <li>Corrección de Pintura & Detailing</li>
-              <li>Diagnóstico Computarizado Escáner</li>
-              <li>Atención a Compañías de Seguros y Flotas</li>
-            </ul>
-          </div>
-
-          {/* Contact info */}
-          <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
-              Taller Talca
-            </h4>
-            <ul className="space-y-2.5">
-              <li className="flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 text-blue-400 shrink-0" />
-                <span>9 Norte #1020, Talca, Maule</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Phone className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                <span>+56 9 5840 0000</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Mail className="h-3.5 w-3.5 text-blue-400 shrink-0" />
-                <span>contacto@qmspa.cl</span>
-              </li>
-              <li className="pt-2">
-                <span className="inline-block px-2.5 py-1 rounded bg-blue-500/10 text-blue-400 text-[10px] font-bold border border-blue-500/20">
-                  Lunes a Viernes: 08:30 - 18:30
-                </span>
-              </li>
-            </ul>
+          {/* Contact Icons (3 cols) */}
+          <div className="md:col-span-3 flex items-center justify-start md:justify-end gap-3">
+            <a
+              href="tel:+56958400000"
+              title="Llámanos"
+              className="w-11 h-11 rounded-full border border-[#3a3a40] flex items-center justify-center text-[#f4f4f5] hover:border-white transition-colors"
+            >
+              <Phone className="w-4 h-4" />
+            </a>
+            <a
+              href="mailto:contacto@qmspa.cl"
+              title="Escríbenos"
+              className="w-11 h-11 rounded-full border border-[#3a3a40] flex items-center justify-center text-[#f4f4f5] hover:border-white transition-colors"
+            >
+              <Mail className="w-4 h-4" />
+            </a>
+            <a
+              href="https://maps.google.com/?q=9+Norte+1020+Talca"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Cómo llegar"
+              className="w-11 h-11 rounded-full border border-[#3a3a40] flex items-center justify-center text-[#f4f4f5] hover:border-white transition-colors"
+            >
+              <MapPin className="w-4 h-4" />
+            </a>
           </div>
         </div>
 
-        <div className="pt-8 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-zinc-500">
-          <p>© 2026 Quality Maule SpA (qmspa.cl). Todos los derechos reservados.</p>
-          <p className="flex items-center gap-1">
-            <span>Desarrollado con Next.js Fullstack Serverless</span>
+        {/* Wordmark Gigante Outline (Estilo AutoRevive) */}
+        <div className="py-6 text-center overflow-hidden border-y border-[#1c1c1f]">
+          <span className="bigword block">QUALITY MAULE</span>
+        </div>
+
+        {/* Bottom Legal Row */}
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#8c8c93]">
+          <div className="flex items-center gap-6">
+            <Link href="/admin" className="hover:text-white transition-colors font-semibold text-[#f4f4f5]">
+              Panel de Administración
+            </Link>
+            <span className="hover:text-white cursor-pointer">Privacidad</span>
+            <span className="hover:text-white cursor-pointer">Condiciones</span>
+          </div>
+
+          <p>© 2026 Quality Maule SpA. Todos los derechos reservados.</p>
+
+          <p className="text-[11px] text-[#5e5e66]">
+            Desarrollado para Quality Maule SpA · Talca
           </p>
         </div>
       </div>

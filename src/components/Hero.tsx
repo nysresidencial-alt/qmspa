@@ -1,135 +1,126 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "framer-motion";
-import {
-  Calendar,
-  Sparkles,
-  ArrowRight,
-  ShieldCheck,
-  Flame,
-  CheckCircle2,
-  Clock,
-  CarFront,
-} from "lucide-react";
+
+const processBeats = [
+  { id: "danado", label: "DAÑADO" },
+  { id: "chapa", label: "CHAPA" },
+  { id: "pintura", label: "PINTURA" },
+  { id: "pulido", label: "PULIDO" },
+  { id: "terminado", label: "TERMINADO" },
+];
 
 export function Hero() {
+  const [activeBeat, setActiveBeat] = useState("terminado");
+
   return (
-    <section className="relative min-h-[92vh] flex items-center justify-center pt-28 pb-16 overflow-hidden bg-grid-pattern">
-      {/* Background Lighting Gradients */}
-      <div className="absolute inset-0 radial-glow pointer-events-none" />
-      <div className="absolute top-1/4 -right-40 w-96 h-96 bg-blue-600/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 -left-40 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+    <section
+      id="top"
+      className="relative min-h-[100svh] max-h-[980px] flex items-end overflow-hidden pb-12 sm:pb-16 pt-32"
+    >
+      {/* Background Dark Workshop Backdrop */}
+      <div className="absolute inset-0 z-0">
+        <div
+          className="w-full h-full bg-cover bg-center"
+          style={{
+            backgroundImage: `radial-gradient(circle at 65% 40%, rgba(227, 27, 35, 0.12) 0%, rgba(11, 11, 12, 0.85) 60%, #0b0b0c 100%), 
+            linear-gradient(to bottom, rgba(11, 11, 12, 0.45) 0%, rgba(11, 11, 12, 0.85) 80%, #0b0b0c 100%),
+            url('https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1920&q=80')`,
+          }}
+        />
+        {/* Vignette & Gradients */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0c] via-transparent to-[#0b0b0c]/80" />
+      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
-        <div className="flex flex-col items-center text-center max-w-4xl mx-auto">
-          {/* Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-semibold uppercase tracking-wider mb-6 shadow-sm"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-blue-400" />
-            <span>Tecnología Automotriz de Precisión · Talca 9 Norte</span>
-          </motion.div>
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-8 w-full relative z-10">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10">
+          {/* Left Block: H1 + Sub + CTAs */}
+          <div className="max-w-2xl">
+            {/* Title with Mask Reveal Animation */}
+            <h1 className="text-5xl sm:text-7xl lg:text-[96px] font-extrabold tracking-[-0.045em] text-[#f4f4f5] leading-[0.92] mb-5">
+              <span className="block overflow-hidden">
+                <motion.span
+                  initial={{ y: "110%" }}
+                  animate={{ y: 0 }}
+                  transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
+                  className="block"
+                >
+                  Devolvemos
+                </motion.span>
+              </span>
+              <span className="block overflow-hidden">
+                <motion.span
+                  initial={{ y: "110%" }}
+                  animate={{ y: 0 }}
+                  transition={{ duration: 0.9, delay: 0.12, ease: [0.2, 0.8, 0.2, 1] }}
+                  className="block text-[#f4f4f5]"
+                >
+                  la vida al coche
+                </motion.span>
+              </span>
+            </h1>
 
-          {/* Main Title */}
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.1] mb-6"
-          >
-            Restauración de fábrica,{" "}
-            <span className="bg-gradient-to-r from-blue-400 via-blue-500 to-amber-400 bg-clip-text text-transparent">
-              sin concesiones.
-            </span>
-          </motion.h1>
-
-          {/* Subtitle */}
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-base sm:text-xl text-zinc-300 max-w-2xl mb-10 font-normal leading-relaxed"
-          >
-            Especialistas en <strong>desabolladura y pintura al horno</strong>, mecánica integral
-            y mantención por pauta. Cancha de estiraje, tintometría exacta y los mejores
-            estándares en la Región del Maule.
-          </motion.p>
-
-          {/* CTA Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto mb-14"
-          >
-            <a
-              href="#reservas"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-xl shadow-blue-600/30 hover:shadow-blue-600/50 transition-all scale-100 hover:scale-[1.02] active:scale-[0.98]"
+            {/* Subtitle */}
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.3 }}
+              className="text-base sm:text-lg text-[#8c8c93] font-normal mb-8 max-w-lg"
             >
-              <Calendar className="h-4 w-4" />
-              <span>Ver Calendario y Agendar</span>
-              <ArrowRight className="h-4 w-4" />
-            </a>
+              Chapa, pintura al horno, pulido y llantas. Taller de precisión en Talca, calle 9 Norte.
+            </motion.p>
 
-            <a
-              href="#reparaciones"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-semibold text-sm text-zinc-200 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all"
+            {/* CTAs */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.4 }}
+              className="flex flex-wrap items-center gap-3"
             >
-              <CarFront className="h-4 w-4 text-blue-400" />
-              <span>Ver Reparaciones Recientes</span>
-            </a>
-          </motion.div>
+              <a
+                href="#booking"
+                className="h-[54px] px-8 rounded-full font-bold text-sm text-white bg-[#e31b23] hover:bg-[#c4161d] transition-all flex items-center justify-center shadow-lg shadow-[#e31b23]/25 active:scale-95"
+              >
+                Reservar valoración
+              </a>
+              <a
+                href="#cases"
+                className="h-[54px] px-7 rounded-full font-semibold text-sm text-[#f4f4f5] border border-[#f4f4f5] hover:bg-[#f4f4f5] hover:text-[#0b0b0c] transition-all flex items-center justify-center active:scale-95"
+              >
+                Ver nuestros trabajos
+              </a>
+            </motion.div>
+          </div>
 
-          {/* Key Differentiators Badges */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 w-full pt-4 border-t border-white/10"
-          >
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
-              <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400">
-                <Flame className="h-4 w-4" />
-              </div>
-              <div className="text-left">
-                <p className="text-xs font-bold text-white">Horno Presurizado</p>
-                <p className="text-[11px] text-zinc-400">Secado térmico 60°C</p>
-              </div>
-            </div>
+          {/* Right Block: Process Beats & Scroll Cue */}
+          <div className="flex flex-col items-start lg:items-end gap-6">
+            {/* Beats Sequence */}
+            <ol className="flex items-center gap-4 sm:gap-6 border-b border-[#2a2a2e] pb-2 text-[11px] font-semibold tracking-[0.16em] uppercase text-[#8c8c93]">
+              {processBeats.map((beat) => {
+                const isActive = activeBeat === beat.id;
+                return (
+                  <li
+                    key={beat.id}
+                    onClick={() => setActiveBeat(beat.id)}
+                    className={`cursor-pointer transition-colors relative pb-2 -mb-2 ${
+                      isActive ? "text-[#f4f4f5] border-b-2 border-[#e31b23]" : "hover:text-[#f4f4f5]"
+                    }`}
+                  >
+                    {beat.label}
+                  </li>
+                );
+              })}
+            </ol>
 
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
-              <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
-                <ShieldCheck className="h-4 w-4" />
-              </div>
-              <div className="text-left">
-                <p className="text-xs font-bold text-white">Cancha de Estiraje</p>
-                <p className="text-[11px] text-zinc-400">Chasis y escuadra milimétrica</p>
-              </div>
+            {/* Scroll Cue */}
+            <div className="hidden lg:flex items-center gap-3 text-[10px] font-bold tracking-[0.2em] text-[#8c8c93] uppercase">
+              <span className="w-[1px] h-7 bg-[#2a2a2e] relative overflow-hidden block">
+                <span className="absolute inset-0 bg-[#f4f4f5] animate-ar-cue" />
+              </span>
+              <span>DESLIZA</span>
             </div>
-
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
-              <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400">
-                <CheckCircle2 className="h-4 w-4" />
-              </div>
-              <div className="text-left">
-                <p className="text-xs font-bold text-white">Color Original</p>
-                <p className="text-[11px] text-zinc-400">Tintometría computarizada</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
-              <div className="p-2 rounded-lg bg-purple-500/10 text-purple-400">
-                <Clock className="h-4 w-4" />
-              </div>
-              <div className="text-left">
-                <p className="text-xs font-bold text-white">Cumplimiento Puntual</p>
-                <p className="text-[11px] text-zinc-400">Tiempos pactados por escrito</p>
-              </div>
-            </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

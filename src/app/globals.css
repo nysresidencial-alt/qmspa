@@ -1,58 +1,112 @@
 @import "tailwindcss";
 
 :root {
-  --background: #090b0e;
-  --foreground: #f3f4f6;
-  --card: #0f1319;
-  --card-border: #1f2937;
-  --accent: #2563eb;
-  --accent-glow: rgba(37, 99, 235, 0.25);
-  --accent-orange: #f97316;
+  --bg: #0b0b0c;
+  --surface: #151517;
+  --surface-2: #1c1c1f;
+  --surface-3: #232327;
+  --overlay: rgba(11, 11, 12, 0.88);
+  --line: #2a2a2e;
+  --line-strong: #3a3a40;
+  --text: #f4f4f5;
+  --text-2: #8c8c93;
+  --text-3: #5e5e66;
+  --accent: #e31b23;
+  --accent-hover: #c4161d;
+  --accent-2: #ff3b42;
+  --accent-text: #ff4d53;
+  --on-accent: #ffffff;
+
+  --shadow-popover: 0 12px 30px rgba(0, 0, 0, 0.5);
+  --shadow-fab: 0 10px 30px rgba(227, 27, 35, 0.35);
+
+  --radius-xs: 9px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-border: var(--card-border);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
   --color-accent: var(--accent);
-  --color-accent-orange: var(--accent-orange);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg);
+  color: var(--text);
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #090b0e;
+  background: var(--bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: var(--line-strong);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #4e4e56;
 }
 
-/* Metallic & Carbon fiber glow effects */
-.bg-grid-pattern {
-  background-size: 36px 36px;
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+/* AutoRevive Typography & Outline Utilities */
+.ar-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-text);
 }
 
-.radial-glow {
-  background: radial-gradient(circle at 50% 20%, rgba(37, 99, 235, 0.15), transparent 70%);
+.ar-h2 {
+  font-size: clamp(38px, 5.5vw, 76px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  color: var(--text);
 }
 
-.radial-glow-orange {
-  background: radial-gradient(circle at 50% 50%, rgba(249, 115, 22, 0.12), transparent 70%);
+.bigword {
+  font-size: clamp(56px, 14vw, 190px);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--line-strong);
+  user-select: none;
+}
+
+/* Keyframes for AutoRevive hero scroll cue and animations */
+@keyframes ar-cue {
+  0% { transform: scaleY(0); transform-origin: top; }
+  50% { transform: scaleY(1); transform-origin: top; }
+  50.1% { transform: scaleY(1); transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+
+.animate-ar-cue {
+  animation: ar-cue 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }

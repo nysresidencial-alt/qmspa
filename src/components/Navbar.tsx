@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Wrench, Calendar, Phone, Menu, X, Shield, Clock } from "lucide-react";
+import { Wrench, Menu, X, ArrowUpRight, ShieldCheck } from "lucide-react";
 
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -17,128 +17,148 @@ export function Navbar() {
   }, []);
 
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled
-          ? "bg-[#090b0e]/85 backdrop-blur-md border-b border-white/10 shadow-lg shadow-black/40 py-3"
-          : "bg-transparent py-5"
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
-          {/* Logo Brand */}
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-600 via-blue-700 to-amber-500 p-[1px] shadow-lg shadow-blue-500/20 group-hover:shadow-blue-500/40 transition-shadow">
-              <div className="h-full w-full bg-[#090b0e] rounded-[11px] flex items-center justify-center">
-                <Wrench className="h-5 w-5 text-blue-400 group-hover:rotate-12 transition-transform duration-300" />
-              </div>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xl font-black tracking-tight text-white">
-                  QUALITY <span className="text-blue-500">MAULE</span>
+    <>
+      <header
+        className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
+          isScrolled
+            ? "bg-[#0b0b0c]/90 backdrop-blur-md border-b border-[#2a2a2e] py-3.5 shadow-xl shadow-black/50"
+            : "bg-transparent py-5"
+        }`}
+      >
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-3 items-center">
+            {/* Left: Brand Logo */}
+            <div className="flex items-center">
+              <Link href="/" className="flex items-center gap-2.5 group">
+                <span className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center">
+                  QUALITY<span className="text-[#e31b23] ml-1">MAULE</span>
                 </span>
-                <span className="text-[10px] uppercase font-bold tracking-widest px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                <span className="text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded bg-[#1c1c1f] text-[#8c8c93] border border-[#2a2a2e]">
                   QM
                 </span>
-              </div>
-              <p className="text-[10px] text-zinc-400 tracking-wider uppercase font-medium">
-                Taller Automotriz · Talca
-              </p>
+              </Link>
             </div>
-          </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-300">
-            <a href="#servicios" className="hover:text-blue-400 transition-colors">
-              Lo Que Hacemos
-            </a>
-            <a href="#reparaciones" className="hover:text-blue-400 transition-colors">
-              Reparaciones Recientes
-            </a>
-            <a href="#reservas" className="hover:text-blue-400 transition-colors">
-              Agenda en Vivo
-            </a>
-            <a href="#ubicacion" className="hover:text-blue-400 transition-colors">
-              Ubicación 9 Norte
-            </a>
-          </nav>
+            {/* Center: Desktop Nav */}
+            <nav className="hidden md:flex items-center justify-center gap-9 text-[13px] font-semibold tracking-[0.16em] uppercase text-[#f4f4f5]/85">
+              <a href="#services" className="hover:text-white transition-opacity hover:opacity-100">
+                SERVICIOS
+              </a>
+              <a href="#cases" className="hover:text-white transition-opacity hover:opacity-100">
+                TRABAJOS
+              </a>
+              <a href="#booking" className="hover:text-white transition-opacity hover:opacity-100">
+                CITA
+              </a>
+              <a href="#visit" className="hover:text-white transition-opacity hover:opacity-100">
+                VISÍTANOS
+              </a>
+            </nav>
 
-          {/* Action CTAs */}
-          <div className="hidden lg:flex items-center gap-3">
-            <a
-              href="https://wa.me/56900000000?text=Hola%20Quality%20Maule,%20quisiera%20cotizar%20un%20servicio%20para%20mi%20vehículo"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold text-zinc-300 bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+            {/* Right: Actions */}
+            <div className="flex items-center justify-end gap-3">
+              <Link
+                href="/admin"
+                className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#8c8c93] hover:text-white px-2.5 py-1.5 rounded-full bg-[#151517] border border-[#2a2a2e] transition-colors"
+                title="Panel de Administración para gestionar fotos y citas"
+              >
+                <span>Panel</span>
+                <ArrowUpRight className="h-3 w-3" />
+              </Link>
+
+              <a
+                href="#booking"
+                className="hidden sm:inline-flex items-center justify-center h-[38px] px-5 rounded-full text-xs font-bold text-[#0b0b0c] bg-[#f4f4f5] hover:bg-white transition-all shadow-sm active:scale-95"
+              >
+                Reservar valoración
+              </a>
+
+              {/* Mobile menu button */}
+              <button
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="md:hidden p-2 rounded-lg text-[#8c8c93] hover:text-white bg-[#151517] border border-[#2a2a2e]"
+                aria-label="Abrir menú"
+              >
+                {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Fullscreen Mobile Drawer */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-50 bg-[#0b0b0c] flex flex-col justify-between p-6 sm:p-10 md:hidden animate-in fade-in duration-200">
+          <div className="flex items-center justify-between pb-6 border-b border-[#2a2a2e]">
+            <span className="text-xl font-black tracking-tight text-white">
+              QUALITY<span className="text-[#e31b23] ml-1">MAULE</span>
+            </span>
+            <button
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="p-2 rounded-lg text-[#8c8c93] hover:text-white bg-[#151517] border border-[#2a2a2e]"
             >
-              <Phone className="h-3.5 w-3.5 text-emerald-400" />
-              <span>WhatsApp Taller</span>
-            </a>
-            <a
-              href="#reservas"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-600 shadow-md shadow-blue-600/30 hover:shadow-blue-600/50 transition-all scale-100 hover:scale-[1.02] active:scale-[0.98]"
-            >
-              <Calendar className="h-3.5 w-3.5" />
-              <span>Agendar Hora</span>
-            </a>
+              <X className="h-6 w-6" />
+            </button>
           </div>
 
-          {/* Mobile menu trigger */}
-          <button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden p-2 rounded-lg text-zinc-400 hover:text-white bg-white/5 border border-white/10"
-            aria-label="Abrir menú"
-          >
-            {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
-      </div>
+          <div className="flex flex-col space-y-7 py-8">
+            <a
+              href="#services"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-baseline gap-3 text-3xl font-extrabold text-white hover:text-[#e31b23] transition-colors"
+            >
+              <span className="text-xs font-bold tracking-widest text-[#e31b23]">02</span>
+              <span>Servicios</span>
+            </a>
+            <a
+              href="#cases"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-baseline gap-3 text-3xl font-extrabold text-white hover:text-[#e31b23] transition-colors"
+            >
+              <span className="text-xs font-bold tracking-widest text-[#e31b23]">03</span>
+              <span>Trabajos</span>
+            </a>
+            <a
+              href="#booking"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-baseline gap-3 text-3xl font-extrabold text-white hover:text-[#e31b23] transition-colors"
+            >
+              <span className="text-xs font-bold tracking-widest text-[#e31b23]">04</span>
+              <span>Cita</span>
+            </a>
+            <a
+              href="#visit"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-baseline gap-3 text-3xl font-extrabold text-white hover:text-[#e31b23] transition-colors"
+            >
+              <span className="text-xs font-bold tracking-widest text-[#e31b23]">05</span>
+              <span>Visítanos</span>
+            </a>
+            <Link
+              href="/admin"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-baseline gap-3 text-xl font-bold text-[#8c8c93] hover:text-white pt-4 border-t border-[#2a2a2e]"
+            >
+              <span>Panel de Administración (Fotos & Citas)</span>
+              <ArrowUpRight className="h-4 w-4 text-[#e31b23]" />
+            </Link>
+          </div>
 
-      {/* Mobile Drawer */}
-      {isMobileMenuOpen && (
-        <div className="md:hidden bg-[#0d1117] border-b border-white/10 px-4 pt-3 pb-6 mt-3 space-y-3">
-          <nav className="flex flex-col space-y-3 text-sm font-medium text-zinc-300">
+          <div className="space-y-4 pt-6 border-t border-[#2a2a2e]">
             <a
-              href="#servicios"
+              href="#booking"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-md hover:bg-white/5"
+              className="w-full h-12 rounded-full flex items-center justify-center font-bold text-sm text-white bg-[#e31b23] hover:bg-[#c4161d] transition-all"
             >
-              Lo Que Hacemos
+              Reservar valoración
             </a>
-            <a
-              href="#reparaciones"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-md hover:bg-white/5"
-            >
-              Reparaciones Recientes (Antes / Después)
-            </a>
-            <a
-              href="#reservas"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-md hover:bg-white/5"
-            >
-              Agendamiento en Línea
-            </a>
-            <a
-              href="#ubicacion"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-md hover:bg-white/5"
-            >
-              Ubicación y Horarios
-            </a>
-          </nav>
-          <div className="pt-3 flex flex-col gap-2">
-            <a
-              href="#reservas"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="w-full text-center py-2.5 rounded-lg text-sm font-bold text-white bg-blue-600"
-            >
-              Agendar Hora en Taller
-            </a>
+            <div className="text-xs text-[#8c8c93] space-y-1 text-center">
+              <p>Calle 9 Norte #1020, Talca · Lun–vie: 8:30–18:30</p>
+              <p>WhatsApp: +56 9 5840 0000</p>
+            </div>
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }
