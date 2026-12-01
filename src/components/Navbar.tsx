@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Menu, X, ArrowUpRight } from "lucide-react";
+import { Menu, X, Lock } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function Navbar() {
@@ -37,6 +37,7 @@ export function Navbar() {
                     src="/logo-qm.png"
                     alt="Quality Maule SpA - QM Mecánica Automotriz"
                     fill
+                    sizes="160px"
                     className="object-contain object-left"
                     priority
                   />
@@ -64,12 +65,21 @@ export function Navbar() {
             </nav>
 
             {/* Right: Actions & Theme Toggle */}
-            <div className="flex items-center justify-end gap-2.5 sm:gap-3">
+            <div className="flex items-center justify-end gap-2 sm:gap-2.5">
               <ThemeToggle />
+
+              <Link
+                href="/admin"
+                className="hidden sm:inline-flex items-center gap-1.5 h-[36px] px-3.5 rounded-full text-[11px] font-bold uppercase tracking-wider text-[#334155] dark:text-[#94a3b8] hover:text-[#009fe3] dark:hover:text-[#38bdf8] bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-[#1e293b] hover:border-[#009fe3]/50 transition-all"
+                title="Acceso para colaboradores del taller QM"
+              >
+                <Lock className="h-3 w-3 text-[#009fe3]" />
+                <span>Colaboradores</span>
+              </Link>
 
               <a
                 href="#booking"
-                className="hidden sm:inline-flex items-center justify-center h-[38px] px-5 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] transition-all shadow-md shadow-[#009fe3]/25 active:scale-95"
+                className="hidden sm:inline-flex items-center justify-center h-[38px] px-5 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] transition-all shadow-md shadow-[#009fe3]/25 active:scale-95 whitespace-nowrap"
               >
                 Reservar hora
               </a>
@@ -151,6 +161,14 @@ export function Navbar() {
               <span className="text-xs font-bold tracking-widest text-[#009fe3]">06</span>
               <span>Visítanos</span>
             </a>
+            <Link
+              href="/admin"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="inline-flex items-center gap-2 text-base font-bold text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3] pt-4 border-t border-[#e2e8f0] dark:border-[#1e293b]"
+            >
+              <Lock className="h-4 w-4 text-[#009fe3]" />
+              <span>Acceso Colaboradores</span>
+            </Link>
           </div>
 
           <div className="space-y-4 pt-6 border-t border-[#e2e8f0] dark:border-[#1e293b]">
@@ -159,7 +177,7 @@ export function Navbar() {
               onClick={() => setIsMobileMenuOpen(false)}
               className="w-full h-12 rounded-full flex items-center justify-center font-bold text-sm text-white bg-[#009fe3] hover:bg-[#0088c6] transition-all"
             >
-              Reservar valoración
+              Reservar hora
             </a>
             <div className="text-xs text-[#64748b] dark:text-[#8c8c93] space-y-1 text-center">
               <p>Calle 9 Nte. 1020, 1040, Talca · Lun–vie: 8:30–18:00</p>
