@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   ChevronRight,
 } from "lucide-react";
+import { ScrollReveal } from "./MotionPrimitives";
 
 // Damage options for Carrocería & Pintura
 const damageTypes = [
@@ -195,10 +196,11 @@ export function BookingSection() {
     <section id="booking" className="pt-24 sm:pt-32 pb-20 bg-white dark:bg-[#090d12] transition-colors">
       <div className="max-w-[1160px] mx-auto px-4 sm:px-8">
         {/* Section Head */}
+        <ScrollReveal>
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div>
             <span className="text-xs font-black tracking-[0.18em] uppercase text-[#009fe3] block mb-3">
-              04 CITA EN TALLER
+              05 CITA EN TALLER
             </span>
             <h2 className="text-4xl sm:text-6xl lg:text-[72px] font-black tracking-[-0.035em] text-[#0f172a] dark:text-[#f8fafc] leading-[0.95]">
               Reserva una valoración
@@ -208,8 +210,10 @@ export function BookingSection() {
             Revisamos tu vehículo en nuestro taller central en calle 9 Norte #1020, Talca, y te entregamos la cotización técnica en persona.
           </p>
         </div>
+        </ScrollReveal>
 
         {/* Wizard Container */}
+        <ScrollReveal delay={0.14} scale={0.985}>
         <div className="rounded-[24px] bg-white dark:bg-[#101620] border border-slate-300 dark:border-[#1e293b] p-6 sm:p-12 shadow-xl shadow-slate-900/5">
           {/* 3 Steps Row Indicator */}
           <div className="grid grid-cols-3 border-b border-slate-200 dark:border-[#1e293b] pb-6 mb-10 text-xs font-bold uppercase tracking-wider">
@@ -1005,6 +1009,7 @@ export function BookingSection() {
             </div>
           )}
         </div>
+        </ScrollReveal>
       </div>
     </section>
   );

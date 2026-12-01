@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Star, ExternalLink, MessageCircle } from "lucide-react";
+import { ScrollReveal } from "./MotionPrimitives";
 
 interface GoogleReview {
   id: string;
@@ -207,6 +208,7 @@ export function ReviewsSection() {
     >
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
         {/* Section Head & Rating Badge */}
+        <ScrollReveal>
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-14">
           <div>
             <div className="flex items-center gap-2 mb-3">
@@ -274,9 +276,11 @@ export function ReviewsSection() {
             </a>
           </div>
         </div>
+        </ScrollReveal>
       </div>
 
       {/* Infinite Horizontal Carousel Track with Edge Fade Gradients */}
+      <ScrollReveal delay={0.14} distance={24}>
       <div
         className="relative w-full overflow-hidden"
         style={{
@@ -363,6 +367,7 @@ export function ReviewsSection() {
           })}
         </div>
       </div>
+      </ScrollReveal>
 
       {/* Subtle Bottom Cue */}
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8 mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-semibold text-slate-500">

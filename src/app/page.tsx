@@ -8,17 +8,20 @@ import { BookingSection } from "@/components/BookingSection";
 import { LocationSection } from "@/components/LocationSection";
 import { Footer } from "@/components/Footer";
 import { FloatingWhatsApp } from "@/components/FloatingWhatsApp";
+import { ScrollProgressBar } from "@/components/MotionPrimitives";
+import { BookingSkeleton } from "@/components/Skeletons";
 
 export default function Home() {
   return (
     <div className="flex flex-col min-h-screen">
+      <ScrollProgressBar />
       <Navbar />
       <main className="flex-1">
         <Hero />
         <ServicesSection />
         <RecentRepairsSection />
         <ReviewsSection />
-        <Suspense fallback={<div className="py-24 text-center text-zinc-500">Cargando agenda...</div>}>
+        <Suspense fallback={<BookingSkeleton />}>
           <BookingSection />
         </Suspense>
         <LocationSection />

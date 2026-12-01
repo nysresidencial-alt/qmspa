@@ -25,6 +25,7 @@ import {
   updateAppointmentStatus,
 } from "@/app/actions/admin";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { AdminWorksSkeleton, AdminAppointmentsSkeleton } from "@/components/Skeletons";
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<"showcase" | "appointments">("showcase");
@@ -47,8 +48,29 @@ export default function AdminPage() {
   const [appointments, setAppointments] = useState<any[]>([]);
   const [isLoadingApps, setIsLoadingApps] = useState(true);
 
-  // Preview slider position
+  // Preview slider position & auto-preview
   const [previewSlider, setPreviewSlider] = useState(50);
+  const [autoPreview, setAutoPreview] = useState(true);
+
+  useEffect(() => {
+    if (!autoPreview || (!beforeImage && !afterImage)) return;
+    let rafId = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const cycle = 5600;
+      const p = ((now - start) % cycle) / cycle;
+      const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      let pos = 86;
+      if (p < 0.18) pos = 86;
+      else if (p < 0.5) pos = 86 - ease((p - 0.18) / 0.32) * 72;
+      else if (p < 0.72) pos = 14;
+      else pos = 14 + ease((p - 0.72) / 0.28) * 72;
+      setPreviewSlider(pos);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [autoPreview, beforeImage, afterImage]);
 
   const loadData = async () => {
     setIsLoadingWorks(true);
@@ -318,12 +340,20 @@ export default function AdminPage() {
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8]">
                     Vista Previa del Slider
                   </h3>
-                  <span className="text-[11px] text-[#009fe3] font-bold">
-                    Simulación en vivo
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAutoPreview((prev) => !prev)}
+                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border transition-colors ${
+                      autoPreview
+                        ? "bg-[#009fe3]/10 text-[#009fe3] border-[#009fe3]/30"
+                        : "bg-white dark:bg-[#161e2c] text-[#64748b] border-slate-200 dark:border-slate-700"
+                    }`}
+                  >
+                    {autoPreview ? "Auto-animación ON" : "Control manual"}
+                  </button>
                 </div>
 
-                {/* Simulated Before/After Slider */}
+                {/* Simulated Before/After Slider (ANTES left, DESPUÉS right) */}
                 <div className="relative w-full aspect-[4/3] rounded-[18px] overflow-hidden bg-slate-200 dark:bg-[#101012] border border-[#e2e8f0] dark:border-[#2a2a2e] select-none">
                   {beforeImage ? (
                     <img
@@ -341,7 +371,7 @@ export default function AdminPage() {
                   {afterImage && (
                     <div
                       className="absolute inset-0 w-full h-full overflow-hidden"
-                      style={{ clipPath: `inset(0 calc(100% - ${previewSlider}%) 0 0)` }}
+                      style={{ clipPath: `inset(0 0 0 ${previewSlider}%)` }}
                     >
                       <img
                         src={afterImage}
@@ -376,14 +406,17 @@ export default function AdminPage() {
                     type="range"
                     min={0}
                     max={100}
-                    value={previewSlider}
-                    onChange={(e) => setPreviewSlider(Number(e.target.value))}
+                    value={Math.round(previewSlider)}
+                    onChange={(e) => {
+                      setAutoPreview(false);
+                      setPreviewSlider(Number(e.target.value));
+                    }}
                     className="w-full accent-[#009fe3]"
                   />
                   <div className="flex justify-between text-[10px] text-[#64748b] dark:text-[#94a3b8] mt-1">
-                    <span>100% Antes</span>
-                    <span>50% Split</span>
                     <span>100% Después</span>
+                    <span>50% Split</span>
+                    <span>100% Antes</span>
                   </div>
                 </div>
 
@@ -405,9 +438,7 @@ export default function AdminPage() {
               </h3>
 
               {isLoadingWorks ? (
-                <p className="text-xs text-[#64748b] dark:text-[#94a3b8]">
-                  Cargando trabajos desde Supabase...
-                </p>
+                <AdminWorksSkeleton />
               ) : works.length === 0 ? (
                 <div className="p-8 rounded-[18px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] text-center text-xs text-[#64748b] dark:text-[#94a3b8]">
                   Aún no has añadido reparaciones a la base de datos de Supabase. Añade la primera arriba para que se refleje de inmediato en la web.
@@ -477,7 +508,7 @@ export default function AdminPage() {
             </div>
 
             {isLoadingApps ? (
-              <p className="text-xs text-[#64748b] dark:text-[#94a3b8]">Cargando citas desde Supabase...</p>
+              <AdminAppointmentsSkeleton />
             ) : appointments.length === 0 ? (
               <div className="p-12 rounded-[22px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] text-center space-y-3">
                 <Calendar className="w-10 h-10 text-[#94a3b8] mx-auto" />

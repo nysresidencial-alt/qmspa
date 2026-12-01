@@ -1,16 +1,18 @@
 "use client";
 
 import { MapPin, Phone, Mail, Clock, Navigation } from "lucide-react";
+import { ScrollReveal } from "./MotionPrimitives";
 
 export function LocationSection() {
   return (
     <section id="visit" className="pt-28 sm:pt-36 bg-white dark:bg-[#090d12] transition-colors">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
         {/* Section Head */}
+        <ScrollReveal>
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div>
             <span className="text-xs font-black tracking-[0.16em] uppercase text-[#009fe3] block mb-3">
-              05 VISÍTANOS
+              06 VISÍTANOS
             </span>
             <h2 className="text-4xl sm:text-6xl lg:text-[72px] font-black tracking-[-0.035em] text-[#0f172a] dark:text-[#f8fafc] leading-[0.95]">
               Encuentra el taller
@@ -20,11 +22,13 @@ export function LocationSection() {
             Trae tu vehículo a nuestro taller central en Talca. Estacionamiento privado para recepción de clientes.
           </p>
         </div>
+        </ScrollReveal>
 
         {/* Grid (Map + Info) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
           {/* Left: Custom Vector Map (7 cols) */}
-          <div className="lg:col-span-7 rounded-[24px] overflow-hidden bg-[#f1f5f9] dark:bg-[#121214] border border-[#e2e8f0] dark:border-[#1e293b] relative min-h-[460px] flex items-center justify-center p-6 group shadow-sm">
+          <ScrollReveal direction="right" delay={0.1} className="lg:col-span-7 flex">
+          <div className="w-full rounded-[24px] overflow-hidden bg-[#f1f5f9] dark:bg-[#121214] border border-[#e2e8f0] dark:border-[#1e293b] relative min-h-[460px] flex items-center justify-center p-6 group shadow-sm">
             {/* Styled Map Roads and Blocks SVG */}
             <svg
               viewBox="0 0 800 460"
@@ -75,9 +79,11 @@ export function LocationSection() {
               </span>
             </a>
           </div>
+          </ScrollReveal>
 
           {/* Right: Info Panel (5 cols) */}
-          <div className="lg:col-span-5 flex flex-col justify-between space-y-8 rounded-[24px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-7 sm:p-9 shadow-sm">
+          <ScrollReveal direction="left" delay={0.18} className="lg:col-span-5 flex">
+          <div className="w-full flex flex-col justify-between space-y-8 rounded-[24px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-7 sm:p-9 shadow-sm">
             <div className="space-y-6">
               <div>
                 <span className="ar-label block mb-1 text-[#009fe3]">DIRECCIÓN</span>
@@ -142,6 +148,7 @@ export function LocationSection() {
               </a>
             </div>
           </div>
+          </ScrollReveal>
         </div>
       </div>
     </section>

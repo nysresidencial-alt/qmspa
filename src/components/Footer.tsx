@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Phone, Mail, MapPin } from "lucide-react";
+import { ScrollReveal } from "./MotionPrimitives";
 
 function InstagramIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
@@ -27,6 +28,7 @@ export function Footer() {
     <footer className="mt-32 pt-16 pb-12 border-t border-[#e2e8f0] dark:border-[#1e293b] bg-white dark:bg-[#090d12] transition-colors">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
         {/* Upper Grid (Brand + Nav + Contact Icons) */}
+        <ScrollReveal>
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start pb-16">
           {/* Logo & Lema (5 cols) */}
           <div className="md:col-span-5 space-y-4">
@@ -116,11 +118,14 @@ export function Footer() {
             </div>
           </div>
         </div>
+        </ScrollReveal>
 
         {/* Wordmark Gigante Outline */}
+        <ScrollReveal delay={0.12} scale={0.96}>
         <div className="py-8 text-center overflow-hidden border-y border-slate-200 dark:border-[#1e293b]">
           <span className="bigword block">QUALITY MAULE</span>
         </div>
+        </ScrollReveal>
 
         {/* Bottom Legal Row */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-semibold text-[#475569] dark:text-[#94a3b8]">

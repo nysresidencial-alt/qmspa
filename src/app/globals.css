@@ -171,3 +171,35 @@ body {
 .animate-marquee-slow:hover {
   animation-play-state: paused;
 }
+
+/* Premium Skeleton Shimmer */
+@keyframes qm-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #e2e8f0 25%,
+    #f1f5f9 50%,
+    #e2e8f0 75%
+  );
+  background-size: 200% 100%;
+  animation: qm-shimmer 1.6s ease-in-out infinite;
+}
+
+.dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #161e2c 25%,
+    #1f2b3e 50%,
+    #161e2c 75%
+  );
+  background-size: 200% 100%;
+  animation: qm-shimmer 1.6s ease-in-out infinite;
+}

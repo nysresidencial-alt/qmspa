@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Wrench, Sparkles, Shield, Flame, Check, Cpu, Disc3, Droplets } from "lucide-react";
+import { ScrollReveal } from "./MotionPrimitives";
 
 interface ServiceCard {
   id: string;
@@ -109,22 +110,25 @@ export function ServicesSection() {
     <section id="services" className="pt-24 sm:pt-32 pb-20 bg-white dark:bg-[#090d12] transition-colors">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8">
         {/* Section Head */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-          <div>
-            <span className="text-xs font-black tracking-[0.18em] uppercase text-[#009fe3] block mb-3">
-              02 SERVICIOS ESPECIALIZADOS
-            </span>
-            <h2 className="text-4xl sm:text-6xl lg:text-[72px] font-black tracking-[-0.035em] text-[#0f172a] dark:text-[#f8fafc] leading-[0.95]">
-              Lo que hacemos
-            </h2>
+        <ScrollReveal>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div>
+              <span className="text-xs font-black tracking-[0.18em] uppercase text-[#009fe3] block mb-3">
+                02 SERVICIOS ESPECIALIZADOS
+              </span>
+              <h2 className="text-4xl sm:text-6xl lg:text-[72px] font-black tracking-[-0.035em] text-[#0f172a] dark:text-[#f8fafc] leading-[0.95]">
+                Lo que hacemos
+              </h2>
+            </div>
+            <p className="text-sm sm:text-base text-[#334155] dark:text-[#94a3b8] font-semibold max-w-md leading-relaxed">
+              Dos divisiones técnicas bajo el mismo estándar de precisión en Talca. Selecciona la especialidad que tu vehículo necesita:
+            </p>
           </div>
-          <p className="text-sm sm:text-base text-[#334155] dark:text-[#94a3b8] font-semibold max-w-md leading-relaxed">
-            Dos divisiones técnicas bajo el mismo estándar de precisión en Talca. Selecciona la especialidad que tu vehículo necesita:
-          </p>
-        </div>
+        </ScrollReveal>
 
         {/* Master Division Selector (Dual-Pillar Segmented Control) */}
-        <div className="flex flex-col sm:flex-row items-center justify-start gap-3 mb-10">
+        <ScrollReveal delay={0.1}>
+          <div className="flex flex-col sm:flex-row items-center justify-start gap-3 mb-10">
           <div className="inline-flex p-1.5 rounded-2xl bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 shadow-inner">
             {/* Tab 1: Mecánica */}
             <button
@@ -177,8 +181,10 @@ export function ServicesSection() {
             </span>
           </div>
         </div>
+        </ScrollReveal>
 
         {/* Fluid Horizontal Accordion Container */}
+        <ScrollReveal delay={0.18} scale={0.98}>
         <AnimatePresence mode="wait">
           <motion.div
             key={activeDivision}
@@ -270,6 +276,7 @@ export function ServicesSection() {
             })}
           </motion.div>
         </AnimatePresence>
+        </ScrollReveal>
       </div>
     </section>
   );
