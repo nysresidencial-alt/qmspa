@@ -144,7 +144,7 @@ export function LocationSection() {
                 href="#booking"
                 className="h-12 px-7 rounded-full font-bold text-xs text-[#2d3139] dark:text-[#f8fafc] border border-[#cbd5e1] dark:border-[#334155] hover:border-[#009fe3] transition-all flex items-center justify-center active:scale-95 bg-white dark:bg-transparent"
               >
-                Reservar valoración
+                Reservar hora
               </a>
             </div>
           </div>

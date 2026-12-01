@@ -4,18 +4,21 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  Car,
   Calendar,
   Image as ImageIcon,
   Plus,
   Trash2,
-  CheckCircle,
   Clock,
   Phone,
   ArrowLeft,
   SlidersHorizontal,
-  ExternalLink,
-  ShieldAlert,
+  Wrench,
+  Pencil,
+  Check,
+  X,
+  Eye,
+  EyeOff,
+  RefreshCw,
 } from "lucide-react";
 import {
   getShowcaseWorks,
@@ -23,12 +26,18 @@ import {
   deleteShowcaseWork,
   getAppointments,
   updateAppointmentStatus,
+  deleteAppointment,
+  getAllServicesAdmin,
+  createServiceAdmin,
+  updateServiceAdmin,
+  deleteServiceAdmin,
 } from "@/app/actions/admin";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminWorksSkeleton, AdminAppointmentsSkeleton } from "@/components/Skeletons";
+import { BOOKING_CATEGORIES, formatCLP, type BookingCategoryKey } from "@/lib/defaultServices";
 
 export default function AdminPage() {
-  const [activeTab, setActiveTab] = useState<"showcase" | "appointments">("showcase");
+  const [activeTab, setActiveTab] = useState<"showcase" | "services" | "appointments">("showcase");
 
   // Showcase state
   const [works, setWorks] = useState<any[]>([]);
@@ -44,13 +53,46 @@ export default function AdminPage() {
   const [description, setDescription] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
-  // Appointments state
-  const [appointments, setAppointments] = useState<any[]>([]);
-  const [isLoadingApps, setIsLoadingApps] = useState(true);
-
   // Preview slider position & auto-preview
   const [previewSlider, setPreviewSlider] = useState(50);
   const [autoPreview, setAutoPreview] = useState(true);
+
+  // Services Catalog state
+  const [servicesList, setServicesList] = useState<any[]>([]);
+  const [isLoadingServices, setIsLoadingServices] = useState(true);
+  const [serviceCatFilter, setServiceCatFilter] = useState<"ALL" | BookingCategoryKey>("ALL");
+  const [svcName, setSvcName] = useState("");
+  const [svcCategory, setSvcCategory] = useState<BookingCategoryKey>("MECANICA");
+  const [svcPrice, setSvcPrice] = useState("");
+  const [svcDurationLabel, setSvcDurationLabel] = useState("60 min");
+  const [svcDurationMin, setSvcDurationMin] = useState("60");
+  const [svcDesc, setSvcDesc] = useState("");
+  const [isSavingSvc, setIsSavingSvc] = useState(false);
+
+  // Inline edit state for services
+  const [editingSvcId, setEditingSvcId] = useState<string | null>(null);
+  const [editSvcForm, setEditSvcForm] = useState<{
+    name: string;
+    category: BookingCategoryKey;
+    priceFrom: string;
+    durationLabel: string;
+    durationMin: string;
+    description: string;
+  }>({
+    name: "",
+    category: "MECANICA",
+    priceFrom: "",
+    durationLabel: "",
+    durationMin: "60",
+    description: "",
+  });
+
+  // Appointments state
+  const [appointments, setAppointments] = useState<any[]>([]);
+  const [isLoadingApps, setIsLoadingApps] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<
+    "ALL" | "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED"
+  >("ALL");
 
   useEffect(() => {
     if (!autoPreview || (!beforeImage && !afterImage)) return;
@@ -74,12 +116,21 @@ export default function AdminPage() {
 
   const loadData = async () => {
     setIsLoadingWorks(true);
-    const resWorks = await getShowcaseWorks();
+    setIsLoadingServices(true);
+    setIsLoadingApps(true);
+
+    const [resWorks, resServices, resApps] = await Promise.all([
+      getShowcaseWorks(),
+      getAllServicesAdmin(),
+      getAppointments(),
+    ]);
+
     if (resWorks.success) setWorks(resWorks.data || []);
     setIsLoadingWorks(false);
 
-    setIsLoadingApps(true);
-    const resApps = await getAppointments();
+    if (resServices.success) setServicesList(resServices.data || []);
+    setIsLoadingServices(false);
+
     if (resApps.success) setAppointments(resApps.data || []);
     setIsLoadingApps(false);
   };
@@ -88,6 +139,7 @@ export default function AdminPage() {
     loadData();
   }, []);
 
+  // --- Showcase handlers ---
   const handleCreateWork = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!beforeImage || !afterImage || !title || !vehicle) {
@@ -126,23 +178,123 @@ export default function AdminPage() {
     }
   };
 
+  // --- Services CRUD handlers ---
+  const handleCreateService = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!svcName.trim() || !svcDesc.trim()) {
+      alert("Completa el nombre y la descripción del servicio.");
+      return;
+    }
+    setIsSavingSvc(true);
+    const parsedPrice = svcPrice.trim() ? parseInt(svcPrice.replace(/\D/g, ""), 10) : null;
+    const res = await createServiceAdmin({
+      name: svcName,
+      category: svcCategory,
+      description: svcDesc,
+      priceFrom: parsedPrice && !isNaN(parsedPrice) ? parsedPrice : null,
+      durationMin: parseInt(svcDurationMin, 10) || 60,
+      durationLabel: svcDurationLabel || `${svcDurationMin} min`,
+    });
+    setIsSavingSvc(false);
+    if (res.success) {
+      setSvcName("");
+      setSvcPrice("");
+      setSvcDurationLabel("60 min");
+      setSvcDurationMin("60");
+      setSvcDesc("");
+      loadData();
+    } else {
+      alert(res.error || "Error al crear servicio");
+    }
+  };
+
+  const startEditService = (svc: any) => {
+    setEditingSvcId(svc.id);
+    setEditSvcForm({
+      name: svc.name,
+      category: (["MECANICA", "MANTENIMIENTO", "DESABOLLADURA", "PINTURA"].includes(svc.category)
+        ? svc.category
+        : "MECANICA") as BookingCategoryKey,
+      priceFrom: svc.priceFrom ? String(svc.priceFrom) : "",
+      durationLabel: svc.durationLabel || `${svc.durationMin} min`,
+      durationMin: String(svc.durationMin || 60),
+      description: svc.description || "",
+    });
+  };
+
+  const saveEditService = async (id: string) => {
+    const parsedPrice = editSvcForm.priceFrom.trim()
+      ? parseInt(editSvcForm.priceFrom.replace(/\D/g, ""), 10)
+      : null;
+
+    const res = await updateServiceAdmin(id, {
+      name: editSvcForm.name,
+      category: editSvcForm.category,
+      description: editSvcForm.description,
+      priceFrom: parsedPrice && !isNaN(parsedPrice) ? parsedPrice : null,
+      durationMin: parseInt(editSvcForm.durationMin, 10) || 60,
+      durationLabel: editSvcForm.durationLabel,
+    });
+    if (res.success) {
+      setEditingSvcId(null);
+      loadData();
+    } else {
+      alert(res.error || "Error al actualizar");
+    }
+  };
+
+  const toggleServiceActive = async (svc: any) => {
+    await updateServiceAdmin(svc.id, { active: !svc.active });
+    loadData();
+  };
+
+  const handleDeleteService = async (id: string) => {
+    if (confirm("¿Deseas eliminar este servicio del catálogo de reservas?")) {
+      const res = await deleteServiceAdmin(id);
+      if (res.softDeleted && res.message) {
+        alert(res.message);
+      }
+      loadData();
+    }
+  };
+
+  // --- Appointments handlers ---
   const handleStatusChange = async (id: string, newStatus: any) => {
     await updateAppointmentStatus(id, newStatus);
     loadData();
   };
 
+  const handleDeleteAppointment = async (id: string) => {
+    if (confirm("¿Seguro que deseas eliminar esta cita de la agenda?")) {
+      await deleteAppointment(id);
+      loadData();
+    }
+  };
+
+  const filteredServices =
+    serviceCatFilter === "ALL"
+      ? servicesList
+      : servicesList.filter((s) => s.category === serviceCatFilter);
+
+  const filteredAppointments =
+    statusFilter === "ALL"
+      ? appointments
+      : appointments.filter((a) => a.status === statusFilter);
+
+  const pendingCount = appointments.filter((a) => a.status === "PENDING").length;
+
   return (
     <div className="min-h-screen bg-white dark:bg-[#090d12] text-[#0f172a] dark:text-[#f8fafc] transition-colors">
       {/* Admin Top Header */}
-      <header className="border-b border-[#e2e8f0] dark:border-[#1e293b] bg-[#f8fafc] dark:bg-[#101620] sticky top-0 z-30 px-6 py-4">
-        <div className="max-w-[1320px] mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
+      <header className="border-b border-[#e2e8f0] dark:border-[#1e293b] bg-[#f8fafc] dark:bg-[#101620] sticky top-0 z-30 px-4 sm:px-6 py-3.5">
+        <div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 sm:gap-4">
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] transition-colors shadow-sm"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Volver a la web</span>
+              <span className="hidden sm:inline">Volver a la web</span>
             </Link>
 
             <div className="flex items-center gap-2">
@@ -151,6 +303,7 @@ export default function AdminPage() {
                   src="/logo-qm.png"
                   alt="QM Logo"
                   fill
+                  sizes="96px"
                   className="object-contain object-left"
                 />
               </div>
@@ -161,29 +314,50 @@ export default function AdminPage() {
           </div>
 
           {/* Tab Selector & Theme Toggle */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 overflow-x-auto max-w-full">
             <ThemeToggle />
 
             <div className="flex items-center gap-1 p-1 rounded-full bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] shadow-sm">
               <button
                 onClick={() => setActiveTab("showcase")}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
                   activeTab === "showcase"
                     ? "bg-[#009fe3] text-white shadow-sm"
                     : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
                 }`}
               >
-                Reparaciones Antes/Después
+                Antes/Después ({works.length})
+              </button>
+              <button
+                onClick={() => setActiveTab("services")}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
+                  activeTab === "services"
+                    ? "bg-[#009fe3] text-white shadow-sm"
+                    : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                }`}
+              >
+                Servicios & Precios ({servicesList.length})
               </button>
               <button
                 onClick={() => setActiveTab("appointments")}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
                   activeTab === "appointments"
                     ? "bg-[#009fe3] text-white shadow-sm"
                     : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
                 }`}
               >
-                Citas & Agenda ({appointments.length})
+                <span>Citas ({appointments.length})</span>
+                {pendingCount > 0 && (
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                      activeTab === "appointments"
+                        ? "bg-white text-[#009fe3]"
+                        : "bg-amber-400 text-[#0f172a]"
+                    }`}
+                  >
+                    {pendingCount}
+                  </span>
+                )}
               </button>
             </div>
           </div>
@@ -192,16 +366,16 @@ export default function AdminPage() {
 
       {/* Main Content */}
       <main className="max-w-[1320px] mx-auto px-4 sm:px-8 py-10">
-        {/* TAB 1: SHOWCASE BEFORE & AFTER MANAGER */}
+        {/* ==================== TAB 1: SHOWCASE BEFORE & AFTER MANAGER ==================== */}
         {activeTab === "showcase" && (
           <div className="space-y-12">
             <div>
               <h1 className="text-3xl font-extrabold text-[#0f172a] dark:text-white tracking-tight">
-                Gestor de Reparaciones "Antes y Después"
+                Gestor de Reparaciones &quot;Antes y Después&quot;
               </h1>
               <p className="text-sm text-[#475569] dark:text-[#94a3b8] mt-1">
                 Sube fotos del daño inicial y el resultado entregado por Quality Maule. Se
-                mostrarán automáticamente con el slider interactivo en la sección de Trabajos.
+                mostrarán automáticamente con la animación del comparador en la sección de Trabajos.
               </p>
             </div>
 
@@ -223,12 +397,12 @@ export default function AdminPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                      Título del trabajo *
+                      Título del Trabajo *
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="Ej: Desabolladura de costado y pintura en horno"
+                      placeholder="Ej: Reparación choque puerta y pintura"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
@@ -237,7 +411,7 @@ export default function AdminPage() {
 
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                      Vehículo *
+                      Vehículo (Marca / Modelo) *
                     </label>
                     <input
                       type="text"
@@ -284,12 +458,12 @@ export default function AdminPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                      Foto "Antes" (URL) *
+                      Foto &quot;Antes&quot; (URL) *
                     </label>
                     <input
                       type="url"
                       required
-                      placeholder="https://... o enlace a foto de daño"
+                      placeholder="https://... enlace a foto de daño"
                       value={beforeImage}
                       onChange={(e) => setBeforeImage(e.target.value)}
                       className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
@@ -298,12 +472,12 @@ export default function AdminPage() {
 
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                      Foto "Después" (URL) *
+                      Foto &quot;Después&quot; (URL) *
                     </label>
                     <input
                       type="url"
                       required
-                      placeholder="https://... o enlace a foto restaurada"
+                      placeholder="https://... enlace a foto terminada"
                       value={afterImage}
                       onChange={(e) => setAfterImage(e.target.value)}
                       className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
@@ -381,7 +555,6 @@ export default function AdminPage() {
                     </div>
                   )}
 
-                  {/* Badges */}
                   <span className="absolute top-3 left-3 text-[10px] font-bold px-2 py-0.5 rounded bg-[#2d3139] text-white">
                     ANTES
                   </span>
@@ -389,7 +562,6 @@ export default function AdminPage() {
                     DESPUÉS
                   </span>
 
-                  {/* Slider Control Line */}
                   <div
                     className="absolute inset-y-0 w-0.5 bg-white flex items-center justify-center"
                     style={{ left: `${previewSlider}%` }}
@@ -400,7 +572,6 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                {/* Range bar to test slider */}
                 <div>
                   <input
                     type="range"
@@ -486,37 +657,395 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* TAB 2: APPOINTMENTS & AGENDA MANAGER */}
+        {/* ==================== TAB 2: SERVICES, PRICES & DURATION MANAGER ==================== */}
+        {activeTab === "services" && (
+          <div className="space-y-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <h1 className="text-3xl font-extrabold text-[#0f172a] dark:text-white tracking-tight">
+                  Catálogo de Servicios, Precios y Tiempos
+                </h1>
+                <p className="text-sm text-[#475569] dark:text-[#94a3b8] mt-1">
+                  Todo lo que edites aquí se actualiza al instante en el apartado de reservas de la web (Mecánica, Mantenimiento, Desabolladura y Pintura).
+                </p>
+              </div>
+              <button
+                onClick={loadData}
+                className="h-9 px-4 rounded-full text-xs font-bold bg-[#f1f5f9] dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-[#2d3139] dark:text-[#f8fafc] hover:border-[#009fe3] transition-colors inline-flex items-center gap-1.5 self-start sm:self-auto"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Recargar</span>
+              </button>
+            </div>
+
+            {/* Add New Service Form */}
+            <form
+              onSubmit={handleCreateService}
+              className="rounded-[22px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-6 sm:p-7 space-y-4 shadow-sm"
+            >
+              <div className="flex items-center justify-between border-b border-[#e2e8f0] dark:border-[#1e293b] pb-3">
+                <h3 className="text-base font-bold text-[#0f172a] dark:text-white flex items-center gap-2">
+                  <Wrench className="w-4 h-4 text-[#009fe3]" />
+                  <span>Agregar nuevo servicio al catálogo de reservas</span>
+                </h3>
+                <span className="text-[11px] text-[#64748b]">Sincronizado con Supabase</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Nombre del servicio *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ej: Cambio de aceite sintético + filtro"
+                    value={svcName}
+                    onChange={(e) => setSvcName(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Área / Categoría *
+                  </label>
+                  <select
+                    value={svcCategory}
+                    onChange={(e) => setSvcCategory(e.target.value as BookingCategoryKey)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  >
+                    {BOOKING_CATEGORIES.map((c) => (
+                      <option key={c.key} value={c.key}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Precio Desde (CLP)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1000}
+                    placeholder="Vacío = Según evaluación"
+                    value={svcPrice}
+                    onChange={(e) => setSvcPrice(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Estimación visible *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ej: 45 min, 2 a 3 hrs, 1 día"
+                    value={svcDurationLabel}
+                    onChange={(e) => setSvcDurationLabel(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Minutos base
+                  </label>
+                  <input
+                    type="number"
+                    min={15}
+                    step={15}
+                    value={svcDurationMin}
+                    onChange={(e) => setSvcDurationMin(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Descripción breve *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Qué incluye este servicio para el cliente..."
+                    value={svcDesc}
+                    onChange={(e) => setSvcDesc(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  disabled={isSavingSvc}
+                  className="h-10 px-7 rounded-full font-bold text-xs uppercase tracking-wider text-white bg-[#009fe3] hover:bg-[#0088c6] shadow-md shadow-[#009fe3]/25 transition-all disabled:opacity-50"
+                >
+                  {isSavingSvc ? "Guardando..." : "+ Guardar servicio"}
+                </button>
+              </div>
+            </form>
+
+            {/* Category Filter Pills */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setServiceCatFilter("ALL")}
+                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  serviceCatFilter === "ALL"
+                    ? "bg-[#009fe3] text-white"
+                    : "bg-slate-100 dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8]"
+                }`}
+              >
+                Todos ({servicesList.length})
+              </button>
+              {BOOKING_CATEGORIES.map((c) => {
+                const count = servicesList.filter((s) => s.category === c.key).length;
+                return (
+                  <button
+                    key={c.key}
+                    onClick={() => setServiceCatFilter(c.key)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                      serviceCatFilter === c.key
+                        ? "bg-[#009fe3] text-white"
+                        : "bg-slate-100 dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8]"
+                    }`}
+                  >
+                    {c.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Services List with Inline Quick Edit */}
+            {isLoadingServices ? (
+              <AdminAppointmentsSkeleton />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredServices.map((svc) => {
+                  const isEditing = editingSvcId === svc.id;
+                  return (
+                    <div
+                      key={svc.id}
+                      className={`rounded-[20px] border p-5 space-y-3 transition-all ${
+                        svc.active
+                          ? "bg-white dark:bg-[#101620] border-[#e2e8f0] dark:border-[#1e293b] shadow-sm"
+                          : "bg-slate-50/60 dark:bg-[#0d121a] border-dashed border-slate-300 dark:border-slate-800 opacity-65"
+                      }`}
+                    >
+                      {isEditing ? (
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input
+                              type="text"
+                              value={editSvcForm.name}
+                              onChange={(e) =>
+                                setEditSvcForm((f) => ({ ...f, name: e.target.value }))
+                              }
+                              className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-xs font-bold"
+                              placeholder="Nombre"
+                            />
+                            <select
+                              value={editSvcForm.category}
+                              onChange={(e) =>
+                                setEditSvcForm((f) => ({
+                                  ...f,
+                                  category: e.target.value as BookingCategoryKey,
+                                }))
+                              }
+                              className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-xs font-bold"
+                            >
+                              {BOOKING_CATEGORIES.map((c) => (
+                                <option key={c.key} value={c.key}>
+                                  {c.label}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="number"
+                              value={editSvcForm.priceFrom}
+                              onChange={(e) =>
+                                setEditSvcForm((f) => ({ ...f, priceFrom: e.target.value }))
+                              }
+                              className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-xs"
+                              placeholder="Precio CLP (vacío = Según evaluación)"
+                            />
+                            <input
+                              type="text"
+                              value={editSvcForm.durationLabel}
+                              onChange={(e) =>
+                                setEditSvcForm((f) => ({ ...f, durationLabel: e.target.value }))
+                              }
+                              className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-xs"
+                              placeholder="Tiempo estimado (ej: 45 min)"
+                            />
+                          </div>
+                          <textarea
+                            rows={2}
+                            value={editSvcForm.description}
+                            onChange={(e) =>
+                              setEditSvcForm((f) => ({ ...f, description: e.target.value }))
+                            }
+                            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-xs"
+                          />
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setEditingSvcId(null)}
+                              className="h-8 px-3 rounded-full text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                              Cancelar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => saveEditService(svc.id)}
+                              className="h-8 px-4 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] inline-flex items-center gap-1"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              Guardar cambios
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#009fe3]/10 text-[#009fe3]">
+                                  {svc.category}
+                                </span>
+                                {!svc.active && (
+                                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500">
+                                    Oculto
+                                  </span>
+                                )}
+                              </div>
+                              <h4 className="text-sm font-black text-[#0f172a] dark:text-white">
+                                {svc.name}
+                              </h4>
+                              <p className="text-xs text-[#64748b] dark:text-[#94a3b8] mt-1">
+                                {svc.description}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                onClick={() => startEditService(svc)}
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-[#009fe3] hover:bg-slate-100 dark:hover:bg-slate-800"
+                                title="Editar precio, tiempo o nombre"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => toggleServiceActive(svc)}
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-[#009fe3] hover:bg-slate-100 dark:hover:bg-slate-800"
+                                title={svc.active ? "Ocultar de la web" : "Mostrar en la web"}
+                              >
+                                {svc.active ? (
+                                  <Eye className="w-3.5 h-3.5" />
+                                ) : (
+                                  <EyeOff className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                              <button
+                                onClick={() => handleDeleteService(svc.id)}
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-red-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                title="Eliminar"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                            <span className="font-black text-[#009fe3]">
+                              {formatCLP(svc.priceFrom)}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-[#475569] dark:text-[#94a3b8]">
+                              <Clock className="w-3.5 h-3.5 text-[#009fe3]" />
+                              <span>{svc.durationLabel || `${svc.durationMin} min`}</span>
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==================== TAB 3: APPOINTMENTS & AGENDA MANAGER ==================== */}
         {activeTab === "appointments" && (
-          <div className="space-y-8">
+          <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <h1 className="text-3xl font-extrabold text-[#0f172a] dark:text-white tracking-tight">
                   Gestión de Citas y Recepciones
                 </h1>
                 <p className="text-sm text-[#64748b] dark:text-[#94a3b8] mt-1">
-                  Revisa las valoraciones y reservas generadas por los clientes a través del sitio web.
+                  Reservas creadas por los clientes desde el calendario en tiempo real. Cancelar una cita libera automáticamente ese bloque horario.
                 </p>
               </div>
 
               <button
                 onClick={loadData}
-                className="h-9 px-4 rounded-full text-xs font-bold bg-[#f1f5f9] dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-[#2d3139] dark:text-[#f8fafc] hover:border-[#009fe3] transition-colors self-start sm:self-auto shadow-sm"
+                className="h-9 px-4 rounded-full text-xs font-bold bg-[#f1f5f9] dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-[#2d3139] dark:text-[#f8fafc] hover:border-[#009fe3] transition-colors inline-flex items-center gap-1.5 self-start sm:self-auto shadow-sm"
               >
-                Actualizar lista
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Actualizar lista</span>
               </button>
+            </div>
+
+            {/* Status Filter Chips */}
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: "ALL", label: `Todas (${appointments.length})` },
+                { id: "PENDING", label: `Pendientes (${pendingCount})` },
+                {
+                  id: "CONFIRMED",
+                  label: `Confirmadas (${appointments.filter((a) => a.status === "CONFIRMED").length})`,
+                },
+                {
+                  id: "COMPLETED",
+                  label: `Completadas (${appointments.filter((a) => a.status === "COMPLETED").length})`,
+                },
+                {
+                  id: "CANCELLED",
+                  label: `Canceladas (${appointments.filter((a) => a.status === "CANCELLED").length})`,
+                },
+              ].map((st) => (
+                <button
+                  key={st.id}
+                  onClick={() => setStatusFilter(st.id as any)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    statusFilter === st.id
+                      ? "bg-[#009fe3] text-white"
+                      : "bg-slate-100 dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8]"
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
             </div>
 
             {isLoadingApps ? (
               <AdminAppointmentsSkeleton />
-            ) : appointments.length === 0 ? (
+            ) : filteredAppointments.length === 0 ? (
               <div className="p-12 rounded-[22px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] text-center space-y-3">
                 <Calendar className="w-10 h-10 text-[#94a3b8] mx-auto" />
                 <h3 className="text-base font-bold text-[#0f172a] dark:text-white">
-                  No hay citas registradas todavía
+                  No hay citas en esta vista
                 </h3>
                 <p className="text-xs text-[#64748b] dark:text-[#94a3b8] max-w-sm mx-auto">
-                  Las reservas realizadas por los usuarios en el paso 3 de la web aparecerán aquí en tiempo real.
+                  Las reservas realizadas por los clientes desde el calendario de la web aparecerán aquí en tiempo real.
                 </p>
               </div>
             ) : (
@@ -525,38 +1054,76 @@ export default function AdminPage() {
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#f8fafc] dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8] uppercase font-bold tracking-wider border-b border-[#e2e8f0] dark:border-[#1e293b]">
                       <tr>
-                        <th className="py-3 px-4">Fecha & Hora</th>
+                        <th className="py-3 px-4">Código & Fecha</th>
                         <th className="py-3 px-4">Cliente</th>
                         <th className="py-3 px-4">Vehículo & Patente</th>
-                        <th className="py-3 px-4">Servicio / Detalle</th>
+                        <th className="py-3 px-4">Servicio & Estimado</th>
                         <th className="py-3 px-4">Estado</th>
                         <th className="py-3 px-4 text-right">Acciones</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#e2e8f0] dark:divide-[#1e293b]">
-                      {appointments.map((app) => (
-                        <tr key={app.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
-                          <td className="py-3.5 px-4 font-bold text-[#0f172a] dark:text-white whitespace-nowrap">
-                            {new Date(app.date).toLocaleDateString("es-CL")} ·{" "}
-                            {new Date(app.date).toLocaleTimeString("es-CL", {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
+                      {filteredAppointments.map((app) => (
+                        <tr
+                          key={app.id}
+                          className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors"
+                        >
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            {app.bookingCode && (
+                              <span className="font-mono font-black text-[10px] text-[#009fe3] block mb-0.5">
+                                {app.bookingCode}
+                              </span>
+                            )}
+                            <span className="font-bold text-[#0f172a] dark:text-white">
+                              {new Date(app.date).toLocaleDateString("es-CL", {
+                                timeZone: "America/Santiago",
+                              })}{" "}
+                              ·{" "}
+                              {new Date(app.date).toLocaleTimeString("es-CL", {
+                                timeZone: "America/Santiago",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
                           </td>
                           <td className="py-3.5 px-4">
-                            <p className="font-semibold text-[#0f172a] dark:text-white">{app.clientName}</p>
+                            <p className="font-semibold text-[#0f172a] dark:text-white">
+                              {app.clientName}
+                            </p>
                             <p className="text-[#64748b] dark:text-[#94a3b8]">{app.clientPhone}</p>
+                            {app.clientEmail && (
+                              <p className="text-[10px] text-slate-400">{app.clientEmail}</p>
+                            )}
                           </td>
                           <td className="py-3.5 px-4">
-                            <span className="font-mono font-bold text-[#009fe3] bg-[#e0f2fe] dark:bg-[#009fe3]/15 px-1.5 py-0.5 rounded border border-[#009fe3]/30">
-                              {app.plateNumber}
-                            </span>
-                            <span className="ml-2 font-medium text-[#0f172a] dark:text-white">
-                              {app.brandModel || "-"}
-                            </span>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-mono font-bold text-[#009fe3] bg-[#e0f2fe] dark:bg-[#009fe3]/15 px-1.5 py-0.5 rounded border border-[#009fe3]/30">
+                                {app.plateNumber}
+                              </span>
+                              <span className="font-medium text-[#0f172a] dark:text-white">
+                                {app.brandModel || "-"} {app.year ? `(${app.year})` : ""}
+                              </span>
+                            </div>
+                            {(app.mileage || app.selectedParts) && (
+                              <p className="text-[10px] text-slate-500 mt-1 max-w-[200px] truncate">
+                                {app.mileage ? `Km: ${app.mileage}` : ""}
+                                {app.selectedParts ? `Zonas: ${app.selectedParts}` : ""}
+                              </p>
+                            )}
                           </td>
-                          <td className="py-3.5 px-4 text-[#475569] dark:text-[#94a3b8] max-w-xs truncate">
-                            {app.service?.name || app.notes || "Inspección general"}
+                          <td className="py-3.5 px-4 max-w-xs">
+                            <p className="font-bold text-[#0f172a] dark:text-white truncate">
+                              {app.service?.name || "Servicio taller"}
+                            </p>
+                            <p className="text-[11px] text-[#009fe3] font-semibold">
+                              {formatCLP(app.estimatedPrice ?? app.service?.priceFrom)} ·{" "}
+                              {app.estimatedDuration || app.service?.durationLabel || "60 min"}
+                            </p>
+                            {app.notes && (
+                              <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                                Nota: {app.notes}
+                              </p>
+                            )}
                           </td>
                           <td className="py-3.5 px-4">
                             <select
@@ -571,17 +1138,28 @@ export default function AdminPage() {
                             </select>
                           </td>
                           <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                            <a
-                              href={`https://wa.me/${app.clientPhone.replace(/\D/g, "")}?text=Hola%20${encodeURIComponent(
-                                app.clientName
-                              )},%20te%20escribimos%20de%20Quality%20Maule%20SpA%20respecto%20a%20tu%20cita.`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] transition-colors"
-                            >
-                              <Phone className="w-3 h-3" />
-                              <span>WhatsApp</span>
-                            </a>
+                            <div className="inline-flex items-center gap-1.5">
+                              <a
+                                href={`https://wa.me/${app.clientPhone.replace(/\D/g, "")}?text=Hola%20${encodeURIComponent(
+                                  app.clientName
+                                )},%20te%20escribimos%20de%20Quality%20Maule%20SpA%20respecto%20a%20tu%20reserva%20${encodeURIComponent(
+                                  app.bookingCode || ""
+                                )}.`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] transition-colors"
+                              >
+                                <Phone className="w-3 h-3" />
+                                <span>WhatsApp</span>
+                              </a>
+                              <button
+                                onClick={() => handleDeleteAppointment(app.id)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                title="Eliminar cita"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}

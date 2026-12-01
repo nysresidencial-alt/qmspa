@@ -80,7 +80,7 @@ export function Navbar() {
                 href="#booking"
                 className="hidden sm:inline-flex items-center justify-center h-[38px] px-5 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] transition-all shadow-md shadow-[#009fe3]/25 active:scale-95"
               >
-                Reservar valoración
+                Reservar hora
               </a>
 
               {/* Mobile menu button */}

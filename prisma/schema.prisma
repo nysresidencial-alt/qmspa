@@ -10,6 +10,9 @@ datasource db {
 
 enum ServiceCategory {
   MECANICA
+  MANTENIMIENTO
+  DESABOLLADURA
+  PINTURA
   DESABOLLADURA_PINTURA
   DETAILING
   DIAGNOSTICO
@@ -23,33 +26,45 @@ enum AppointmentStatus {
 }
 
 model Service {
-  id           String          @id @default(cuid())
-  slug         String          @unique
-  name         String
-  category     ServiceCategory
-  description  String
-  durationMin  Int             @default(60)
-  iconName     String?
-  priceFrom    Int?
-  appointments Appointment[]
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  id            String          @id @default(cuid())
+  slug          String          @unique
+  name          String
+  category      ServiceCategory
+  description   String
+  durationMin   Int             @default(60)
+  durationLabel String?
+  iconName      String?
+  priceFrom     Int?
+  active        Boolean         @default(true)
+  sortOrder     Int             @default(0)
+  appointments  Appointment[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
 }
 
 model Appointment {
-  id          String            @id @default(cuid())
-  clientName  String
-  clientPhone String
-  clientEmail String?
-  plateNumber String
-  brandModel  String?
-  serviceId   String
-  service     Service           @relation(fields: [serviceId], references: [id])
-  date        DateTime
-  status      AppointmentStatus @default(PENDING)
-  notes       String?
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  id                String            @id @default(cuid())
+  bookingCode       String?           @unique
+  clientName        String
+  clientPhone       String
+  clientEmail       String?
+  contactMethod     String            @default("whatsapp")
+  plateNumber       String
+  brandModel        String?
+  year              String?
+  color             String?
+  paintCode         String?
+  mileage           String?
+  selectedParts     String?
+  serviceId         String
+  service           Service           @relation(fields: [serviceId], references: [id])
+  date              DateTime
+  status            AppointmentStatus @default(PENDING)
+  notes             String?
+  estimatedPrice    Int?
+  estimatedDuration String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
   @@index([date])
   @@index([plateNumber])

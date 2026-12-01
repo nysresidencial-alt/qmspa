@@ -2,6 +2,8 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { ensureDefaultServices } from "./booking";
+import type { ServiceCategory } from "@prisma/client";
 
 export async function getShowcaseWorks() {
   try {
@@ -74,7 +76,10 @@ export async function getAppointments() {
   }
 }
 
-export async function updateAppointmentStatus(id: string, status: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED") {
+export async function updateAppointmentStatus(
+  id: string,
+  status: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED"
+) {
   try {
     await prisma.appointment.update({
       where: { id },
@@ -82,9 +87,153 @@ export async function updateAppointmentStatus(id: string, status: "PENDING" | "C
     });
 
     revalidatePath("/admin");
+    revalidatePath("/");
     return { success: true };
   } catch (error) {
     console.error("Error updating appointment status:", error);
     return { success: false };
+  }
+}
+
+export async function deleteAppointment(id: string) {
+  try {
+    await prisma.appointment.delete({
+      where: { id },
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/");
+    return { success: true };
+  } catch (error) {
+    console.error("Error deleting appointment:", error);
+    return { success: false };
+  }
+}
+
+// --- SERVICES CATALOG CRUD (Editable prices, durations, categories from /admin) ---
+
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export async function getAllServicesAdmin() {
+  try {
+    await ensureDefaultServices();
+    const services = await prisma.service.findMany({
+      orderBy: [{ category: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
+      include: {
+        _count: {
+          select: { appointments: true },
+        },
+      },
+    });
+    return { success: true, data: services };
+  } catch (error) {
+    console.error("Error fetching admin services:", error);
+    return { success: false, data: [] };
+  }
+}
+
+export async function createServiceAdmin(input: {
+  name: string;
+  category: ServiceCategory;
+  description: string;
+  priceFrom: number | null;
+  durationMin: number;
+  durationLabel: string;
+}) {
+  try {
+    const baseSlug = slugify(input.name) || "servicio";
+    const uniqueSlug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`;
+
+    const created = await prisma.service.create({
+      data: {
+        slug: uniqueSlug,
+        name: input.name.trim(),
+        category: input.category,
+        description: input.description.trim(),
+        priceFrom: input.priceFrom && input.priceFrom > 0 ? input.priceFrom : null,
+        durationMin: input.durationMin > 0 ? input.durationMin : 60,
+        durationLabel: input.durationLabel.trim() || `${input.durationMin} min`,
+        active: true,
+      },
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/");
+    return { success: true, data: created };
+  } catch (error) {
+    console.error("Error creating service:", error);
+    return { success: false, error: "No se pudo crear el servicio." };
+  }
+}
+
+export async function updateServiceAdmin(
+  id: string,
+  input: {
+    name?: string;
+    category?: ServiceCategory;
+    description?: string;
+    priceFrom?: number | null;
+    durationMin?: number;
+    durationLabel?: string;
+    active?: boolean;
+  }
+) {
+  try {
+    const updated = await prisma.service.update({
+      where: { id },
+      data: {
+        ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+        ...(input.category !== undefined ? { category: input.category } : {}),
+        ...(input.description !== undefined ? { description: input.description.trim() } : {}),
+        ...(input.priceFrom !== undefined
+          ? { priceFrom: input.priceFrom && input.priceFrom > 0 ? input.priceFrom : null }
+          : {}),
+        ...(input.durationMin !== undefined ? { durationMin: input.durationMin } : {}),
+        ...(input.durationLabel !== undefined ? { durationLabel: input.durationLabel.trim() } : {}),
+        ...(input.active !== undefined ? { active: input.active } : {}),
+      },
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/");
+    return { success: true, data: updated };
+  } catch (error) {
+    console.error("Error updating service:", error);
+    return { success: false, error: "No se pudo actualizar el servicio." };
+  }
+}
+
+export async function deleteServiceAdmin(id: string) {
+  try {
+    const appCount = await prisma.appointment.count({ where: { serviceId: id } });
+    if (appCount > 0) {
+      // Soft-deactivate to preserve existing appointment history
+      await prisma.service.update({
+        where: { id },
+        data: { active: false },
+      });
+      revalidatePath("/admin");
+      revalidatePath("/");
+      return {
+        success: true,
+        softDeleted: true,
+        message: "El servicio tenía citas asociadas, por lo que se ocultó en lugar de eliminarse.",
+      };
+    }
+
+    await prisma.service.delete({ where: { id } });
+    revalidatePath("/admin");
+    revalidatePath("/");
+    return { success: true, softDeleted: false };
+  } catch (error) {
+    console.error("Error deleting service:", error);
+    return { success: false, error: "No se pudo eliminar el servicio." };
   }
 }

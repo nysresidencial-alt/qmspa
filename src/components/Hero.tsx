@@ -117,7 +117,7 @@ export function Hero() {
                 href="#booking"
                 className="h-[52px] px-8 rounded-full font-bold text-sm text-white bg-[#009fe3] hover:bg-[#0088c6] transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#009fe3]/30 active:scale-95"
               >
-                <span>Reservar valoración</span>
+                <span>Reservar hora en taller</span>
                 <ArrowRight className="w-4 h-4" />
               </a>
               <a
