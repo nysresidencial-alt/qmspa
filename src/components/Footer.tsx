@@ -130,8 +130,8 @@ export function Footer() {
         {/* Bottom Legal Row */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-semibold text-[#475569] dark:text-[#94a3b8]">
           <div className="flex items-center gap-6">
-            <Link href="/admin" className="hover:text-[#009fe3] transition-colors font-bold text-[#009fe3]">
-              Panel de Administración
+            <Link href="/admin" className="hover:text-[#009fe3] transition-colors">
+              Acceso Taller
             </Link>
             <span className="hover:text-[#0f172a] dark:hover:text-white cursor-pointer">Privacidad</span>
             <span className="hover:text-[#0f172a] dark:hover:text-white cursor-pointer">Condiciones</span>

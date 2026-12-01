@@ -67,15 +67,6 @@ export function Navbar() {
             <div className="flex items-center justify-end gap-2.5 sm:gap-3">
               <ThemeToggle />
 
-              <Link
-                href="/admin"
-                className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#334155] dark:text-[#94a3b8] hover:text-[#009fe3] px-3 py-1.5 rounded-full bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-[#1e293b] transition-colors"
-                title="Panel de Administración para gestionar fotos y citas"
-              >
-                <span>Panel</span>
-                <ArrowUpRight className="h-3 w-3" />
-              </Link>
-
               <a
                 href="#booking"
                 className="hidden sm:inline-flex items-center justify-center h-[38px] px-5 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] transition-all shadow-md shadow-[#009fe3]/25 active:scale-95"
@@ -160,14 +151,6 @@ export function Navbar() {
               <span className="text-xs font-bold tracking-widest text-[#009fe3]">06</span>
               <span>Visítanos</span>
             </a>
-            <Link
-              href="/admin"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-baseline gap-3 text-xl font-bold text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3] pt-4 border-t border-[#e2e8f0] dark:border-[#1e293b]"
-            >
-              <span>Panel de Administración (Fotos & Citas)</span>
-              <ArrowUpRight className="h-4 w-4 text-[#009fe3]" />
-            </Link>
           </div>
 
           <div className="space-y-4 pt-6 border-t border-[#e2e8f0] dark:border-[#1e293b]">

@@ -3,8 +3,10 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { ensureDefaultServices } from "./booking";
+import { requireAdminSession } from "@/lib/adminAuth";
 import type { ServiceCategory } from "@prisma/client";
 
+// Public read-only: used by RecentRepairsSection on homepage & Admin
 export async function getShowcaseWorks() {
   try {
     const works = await prisma.showcaseWork.findMany({
@@ -27,6 +29,7 @@ export async function createShowcaseWork(formData: {
   afterImage: string;
 }) {
   try {
+    await requireAdminSession();
     const work = await prisma.showcaseWork.create({
       data: {
         title: formData.title,
@@ -43,6 +46,9 @@ export async function createShowcaseWork(formData: {
     revalidatePath("/");
     return { success: true, data: work };
   } catch (error) {
+    if (error instanceof Error && error.message === "UNAUTHORIZED") {
+      return { success: false, error: "Sesión expirada. Inicia sesión nuevamente." };
+    }
     console.error("Error creating showcase work:", error);
     return { success: false, error: "No se pudo guardar la reparación" };
   }
@@ -50,6 +56,7 @@ export async function createShowcaseWork(formData: {
 
 export async function deleteShowcaseWork(id: string) {
   try {
+    await requireAdminSession();
     await prisma.showcaseWork.delete({
       where: { id },
     });
@@ -65,6 +72,7 @@ export async function deleteShowcaseWork(id: string) {
 
 export async function getAppointments() {
   try {
+    await requireAdminSession();
     const appointments = await prisma.appointment.findMany({
       orderBy: { date: "desc" },
       include: { service: true },
@@ -81,6 +89,7 @@ export async function updateAppointmentStatus(
   status: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED"
 ) {
   try {
+    await requireAdminSession();
     await prisma.appointment.update({
       where: { id },
       data: { status },
@@ -97,6 +106,7 @@ export async function updateAppointmentStatus(
 
 export async function deleteAppointment(id: string) {
   try {
+    await requireAdminSession();
     await prisma.appointment.delete({
       where: { id },
     });
@@ -110,7 +120,7 @@ export async function deleteAppointment(id: string) {
   }
 }
 
-// --- SERVICES CATALOG CRUD (Editable prices, durations, categories from /admin) ---
+// --- SERVICES CATALOG CRUD (Protected: Admin only) ---
 
 function slugify(text: string): string {
   return text
@@ -123,6 +133,7 @@ function slugify(text: string): string {
 
 export async function getAllServicesAdmin() {
   try {
+    await requireAdminSession();
     await ensureDefaultServices();
     const services = await prisma.service.findMany({
       orderBy: [{ category: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
@@ -148,6 +159,7 @@ export async function createServiceAdmin(input: {
   durationLabel: string;
 }) {
   try {
+    await requireAdminSession();
     const baseSlug = slugify(input.name) || "servicio";
     const uniqueSlug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`;
 
@@ -168,6 +180,9 @@ export async function createServiceAdmin(input: {
     revalidatePath("/");
     return { success: true, data: created };
   } catch (error) {
+    if (error instanceof Error && error.message === "UNAUTHORIZED") {
+      return { success: false, error: "Sesión expirada. Inicia sesión nuevamente." };
+    }
     console.error("Error creating service:", error);
     return { success: false, error: "No se pudo crear el servicio." };
   }
@@ -186,6 +201,7 @@ export async function updateServiceAdmin(
   }
 ) {
   try {
+    await requireAdminSession();
     const updated = await prisma.service.update({
       where: { id },
       data: {
@@ -205,6 +221,9 @@ export async function updateServiceAdmin(
     revalidatePath("/");
     return { success: true, data: updated };
   } catch (error) {
+    if (error instanceof Error && error.message === "UNAUTHORIZED") {
+      return { success: false, error: "Sesión expirada. Inicia sesión nuevamente." };
+    }
     console.error("Error updating service:", error);
     return { success: false, error: "No se pudo actualizar el servicio." };
   }
@@ -212,9 +231,9 @@ export async function updateServiceAdmin(
 
 export async function deleteServiceAdmin(id: string) {
   try {
+    await requireAdminSession();
     const appCount = await prisma.appointment.count({ where: { serviceId: id } });
     if (appCount > 0) {
-      // Soft-deactivate to preserve existing appointment history
       await prisma.service.update({
         where: { id },
         data: { active: false },
@@ -233,6 +252,9 @@ export async function deleteServiceAdmin(id: string) {
     revalidatePath("/");
     return { success: true, softDeleted: false };
   } catch (error) {
+    if (error instanceof Error && error.message === "UNAUTHORIZED") {
+      return { success: false, error: "Sesión expirada. Inicia sesión nuevamente." };
+    }
     console.error("Error deleting service:", error);
     return { success: false, error: "No se pudo eliminar el servicio." };
   }

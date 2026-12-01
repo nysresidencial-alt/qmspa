@@ -1,0 +1,1198 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import Image from "next/image";
+import {
+  Calendar,
+  Image as ImageIcon,
+  Plus,
+  Trash2,
+  Clock,
+  Phone,
+  ArrowLeft,
+  SlidersHorizontal,
+  Wrench,
+  Pencil,
+  Check,
+  X,
+  Eye,
+  EyeOff,
+  RefreshCw,
+  LogOut,
+} from "lucide-react";
+import { logoutAdminAction } from "@/app/actions/auth";
+import {
+  getShowcaseWorks,
+  createShowcaseWork,
+  deleteShowcaseWork,
+  getAppointments,
+  updateAppointmentStatus,
+  deleteAppointment,
+  getAllServicesAdmin,
+  createServiceAdmin,
+  updateServiceAdmin,
+  deleteServiceAdmin,
+} from "@/app/actions/admin";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { AdminWorksSkeleton, AdminAppointmentsSkeleton } from "@/components/Skeletons";
+import { BOOKING_CATEGORIES, formatCLP, type BookingCategoryKey } from "@/lib/defaultServices";
+
+export function AdminDashboard({ adminUser }: { adminUser: string }) {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"showcase" | "services" | "appointments">("appointments");
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    await logoutAdminAction();
+    router.refresh();
+  };
+
+  // Showcase state
+  const [works, setWorks] = useState<any[]>([]);
+  const [isLoadingWorks, setIsLoadingWorks] = useState(true);
+
+  // New Case Form
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("bodywork");
+  const [vehicle, setVehicle] = useState("");
+  const [repairTime, setRepairTime] = useState("3 días hábiles");
+  const [beforeImage, setBeforeImage] = useState("");
+  const [afterImage, setAfterImage] = useState("");
+  const [description, setDescription] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Preview slider position & auto-preview
+  const [previewSlider, setPreviewSlider] = useState(50);
+  const [autoPreview, setAutoPreview] = useState(true);
+
+  // Services Catalog state
+  const [servicesList, setServicesList] = useState<any[]>([]);
+  const [isLoadingServices, setIsLoadingServices] = useState(true);
+  const [serviceCatFilter, setServiceCatFilter] = useState<"ALL" | BookingCategoryKey>("ALL");
+  const [svcName, setSvcName] = useState("");
+  const [svcCategory, setSvcCategory] = useState<BookingCategoryKey>("MECANICA");
+  const [svcPrice, setSvcPrice] = useState("");
+  const [svcDurationLabel, setSvcDurationLabel] = useState("60 min");
+  const [svcDurationMin, setSvcDurationMin] = useState("60");
+  const [svcDesc, setSvcDesc] = useState("");
+  const [isSavingSvc, setIsSavingSvc] = useState(false);
+
+  // Inline edit state for services
+  const [editingSvcId, setEditingSvcId] = useState<string | null>(null);
+  const [editSvcForm, setEditSvcForm] = useState<{
+    name: string;
+    category: BookingCategoryKey;
+    priceFrom: string;
+    durationLabel: string;
+    durationMin: string;
+    description: string;
+  }>({
+    name: "",
+    category: "MECANICA",
+    priceFrom: "",
+    durationLabel: "",
+    durationMin: "60",
+    description: "",
+  });
+
+  // Appointments state
+  const [appointments, setAppointments] = useState<any[]>([]);
+  const [isLoadingApps, setIsLoadingApps] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<
+    "ALL" | "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED"
+  >("ALL");
+
+  useEffect(() => {
+    if (!autoPreview || (!beforeImage && !afterImage)) return;
+    let rafId = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const cycle = 5600;
+      const p = ((now - start) % cycle) / cycle;
+      const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      let pos = 86;
+      if (p < 0.18) pos = 86;
+      else if (p < 0.5) pos = 86 - ease((p - 0.18) / 0.32) * 72;
+      else if (p < 0.72) pos = 14;
+      else pos = 14 + ease((p - 0.72) / 0.28) * 72;
+      setPreviewSlider(pos);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [autoPreview, beforeImage, afterImage]);
+
+  const loadData = async () => {
+    setIsLoadingWorks(true);
+    setIsLoadingServices(true);
+    setIsLoadingApps(true);
+
+    const [resWorks, resServices, resApps] = await Promise.all([
+      getShowcaseWorks(),
+      getAllServicesAdmin(),
+      getAppointments(),
+    ]);
+
+    if (resWorks.success) setWorks(resWorks.data || []);
+    setIsLoadingWorks(false);
+
+    if (resServices.success) setServicesList(resServices.data || []);
+    setIsLoadingServices(false);
+
+    if (resApps.success) setAppointments(resApps.data || []);
+    setIsLoadingApps(false);
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  // --- Showcase handlers ---
+  const handleCreateWork = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!beforeImage || !afterImage || !title || !vehicle) {
+      alert("Por favor completa los campos obligatorios y añade las imágenes de antes y después.");
+      return;
+    }
+
+    setIsSaving(true);
+    const res = await createShowcaseWork({
+      title,
+      category,
+      vehicle,
+      repairTime,
+      beforeImage,
+      afterImage,
+      description,
+    });
+
+    setIsSaving(false);
+    if (res.success) {
+      setTitle("");
+      setVehicle("");
+      setBeforeImage("");
+      setAfterImage("");
+      setDescription("");
+      loadData();
+    } else {
+      alert("Error al guardar: " + res.error);
+    }
+  };
+
+  const handleDeleteWork = async (id: string) => {
+    if (confirm("¿Seguro que deseas eliminar este caso de Antes / Después?")) {
+      await deleteShowcaseWork(id);
+      loadData();
+    }
+  };
+
+  // --- Services CRUD handlers ---
+  const handleCreateService = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!svcName.trim() || !svcDesc.trim()) {
+      alert("Completa el nombre y la descripción del servicio.");
+      return;
+    }
+    setIsSavingSvc(true);
+    const parsedPrice = svcPrice.trim() ? parseInt(svcPrice.replace(/\D/g, ""), 10) : null;
+    const res = await createServiceAdmin({
+      name: svcName,
+      category: svcCategory,
+      description: svcDesc,
+      priceFrom: parsedPrice && !isNaN(parsedPrice) ? parsedPrice : null,
+      durationMin: parseInt(svcDurationMin, 10) || 60,
+      durationLabel: svcDurationLabel || `${svcDurationMin} min`,
+    });
+    setIsSavingSvc(false);
+    if (res.success) {
+      setSvcName("");
+      setSvcPrice("");
+      setSvcDurationLabel("60 min");
+      setSvcDurationMin("60");
+      setSvcDesc("");
+      loadData();
+    } else {
+      alert(res.error || "Error al crear servicio");
+    }
+  };
+
+  const startEditService = (svc: any) => {
+    setEditingSvcId(svc.id);
+    setEditSvcForm({
+      name: svc.name,
+      category: (["MECANICA", "MANTENIMIENTO", "DESABOLLADURA", "PINTURA"].includes(svc.category)
+        ? svc.category
+        : "MECANICA") as BookingCategoryKey,
+      priceFrom: svc.priceFrom ? String(svc.priceFrom) : "",
+      durationLabel: svc.durationLabel || `${svc.durationMin} min`,
+      durationMin: String(svc.durationMin || 60),
+      description: svc.description || "",
+    });
+  };
+
+  const saveEditService = async (id: string) => {
+    const parsedPrice = editSvcForm.priceFrom.trim()
+      ? parseInt(editSvcForm.priceFrom.replace(/\D/g, ""), 10)
+      : null;
+
+    const res = await updateServiceAdmin(id, {
+      name: editSvcForm.name,
+      category: editSvcForm.category,
+      description: editSvcForm.description,
+      priceFrom: parsedPrice && !isNaN(parsedPrice) ? parsedPrice : null,
+      durationMin: parseInt(editSvcForm.durationMin, 10) || 60,
+      durationLabel: editSvcForm.durationLabel,
+    });
+    if (res.success) {
+      setEditingSvcId(null);
+      loadData();
+    } else {
+      alert(res.error || "Error al actualizar");
+    }
+  };
+
+  const toggleServiceActive = async (svc: any) => {
+    await updateServiceAdmin(svc.id, { active: !svc.active });
+    loadData();
+  };
+
+  const handleDeleteService = async (id: string) => {
+    if (confirm("¿Deseas eliminar este servicio del catálogo de reservas?")) {
+      const res = await deleteServiceAdmin(id);
+      if (res.softDeleted && res.message) {
+        alert(res.message);
+      }
+      loadData();
+    }
+  };
+
+  // --- Appointments handlers ---
+  const handleStatusChange = async (id: string, newStatus: any) => {
+    await updateAppointmentStatus(id, newStatus);
+    loadData();
+  };
+
+  const handleDeleteAppointment = async (id: string) => {
+    if (confirm("¿Seguro que deseas eliminar esta cita de la agenda?")) {
+      await deleteAppointment(id);
+      loadData();
+    }
+  };
+
+  const filteredServices =
+    serviceCatFilter === "ALL"
+      ? servicesList
+      : servicesList.filter((s) => s.category === serviceCatFilter);
+
+  const filteredAppointments =
+    statusFilter === "ALL"
+      ? appointments
+      : appointments.filter((a) => a.status === statusFilter);
+
+  const pendingCount = appointments.filter((a) => a.status === "PENDING").length;
+
+  return (
+    <div className="min-h-screen bg-white dark:bg-[#090d12] text-[#0f172a] dark:text-[#f8fafc] transition-colors">
+      {/* Admin Top Header */}
+      <header className="border-b border-[#e2e8f0] dark:border-[#1e293b] bg-[#f8fafc] dark:bg-[#101620] sticky top-0 z-30 px-4 sm:px-6 py-3.5">
+        <div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] transition-colors shadow-sm"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Volver a la web</span>
+            </Link>
+
+            <div className="flex items-center gap-2">
+              <div className="relative h-8 w-24">
+                <Image
+                  src="/logo-qm.png"
+                  alt="QM Logo"
+                  fill
+                  sizes="96px"
+                  className="object-contain object-left"
+                />
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#e0f2fe] text-[#009fe3] border border-[#009fe3]/30">
+                Panel Taller
+              </span>
+            </div>
+          </div>
+
+          {/* Tab Selector & Theme Toggle */}
+          <div className="flex items-center gap-2.5 overflow-x-auto max-w-full">
+            <ThemeToggle />
+
+            <div className="flex items-center gap-1 p-1 rounded-full bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] shadow-sm">
+              <button
+                onClick={() => setActiveTab("showcase")}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
+                  activeTab === "showcase"
+                    ? "bg-[#009fe3] text-white shadow-sm"
+                    : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                }`}
+              >
+                Antes/Después ({works.length})
+              </button>
+              <button
+                onClick={() => setActiveTab("services")}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
+                  activeTab === "services"
+                    ? "bg-[#009fe3] text-white shadow-sm"
+                    : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                }`}
+              >
+                Servicios & Precios ({servicesList.length})
+              </button>
+              <button
+                onClick={() => setActiveTab("appointments")}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
+                  activeTab === "appointments"
+                    ? "bg-[#009fe3] text-white shadow-sm"
+                    : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                }`}
+              >
+                <span>Citas ({appointments.length})</span>
+                {pendingCount > 0 && (
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                      activeTab === "appointments"
+                        ? "bg-white text-[#009fe3]"
+                        : "bg-amber-400 text-[#0f172a]"
+                    }`}
+                  >
+                    {pendingCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              title={`Cerrar sesión (${adminUser})`}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 hover:bg-red-100 dark:hover:bg-red-950/60 transition-colors shrink-0 disabled:opacity-50"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Salir</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-[1320px] mx-auto px-4 sm:px-8 py-10">
+        {/* ==================== TAB 1: SHOWCASE BEFORE & AFTER MANAGER ==================== */}
+        {activeTab === "showcase" && (
+          <div className="space-y-12">
+            <div>
+              <h1 className="text-3xl font-extrabold text-[#0f172a] dark:text-white tracking-tight">
+                Gestor de Reparaciones &quot;Antes y Después&quot;
+              </h1>
+              <p className="text-sm text-[#475569] dark:text-[#94a3b8] mt-1">
+                Sube fotos del daño inicial y el resultado entregado por Quality Maule. Se
+                mostrarán automáticamente con la animación del comparador en la sección de Trabajos.
+              </p>
+            </div>
+
+            {/* Form + Live Preview Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              {/* Form (7 cols) */}
+              <form
+                onSubmit={handleCreateWork}
+                className="lg:col-span-7 rounded-[22px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-6 sm:p-8 space-y-5 shadow-sm"
+              >
+                <div className="flex items-center justify-between border-b border-[#e2e8f0] dark:border-[#1e293b] pb-3">
+                  <h3 className="text-base font-bold text-[#0f172a] dark:text-white flex items-center gap-2">
+                    <Plus className="w-4 h-4 text-[#009fe3]" />
+                    <span>Añadir Nueva Reparación</span>
+                  </h3>
+                  <span className="text-[11px] text-[#64748b]">Guarda en Supabase PostgreSQL</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                      Título del Trabajo *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ej: Reparación choque puerta y pintura"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                      Vehículo (Marca / Modelo) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ej: Toyota Hilux 2023"
+                      value={vehicle}
+                      onChange={(e) => setVehicle(e.target.value)}
+                      className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                      Categoría
+                    </label>
+                    <select
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
+                    >
+                      <option value="mechanics">🔧 Mecánica & Scanner</option>
+                      <option value="bodywork">Chapa & Estructura</option>
+                      <option value="paint">Pintura al Horno</option>
+                      <option value="polishing">Pulido y Detailing</option>
+                      <option value="wheels">Restauración de Llantas</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                      Tiempo de entrega
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ej: 3 días hábiles"
+                      value={repairTime}
+                      onChange={(e) => setRepairTime(e.target.value)}
+                      className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
+                    />
+                  </div>
+                </div>
+
+                {/* Photo URLs */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                      Foto &quot;Antes&quot; (URL) *
+                    </label>
+                    <input
+                      type="url"
+                      required
+                      placeholder="https://... enlace a foto de daño"
+                      value={beforeImage}
+                      onChange={(e) => setBeforeImage(e.target.value)}
+                      className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                      Foto &quot;Después&quot; (URL) *
+                    </label>
+                    <input
+                      type="url"
+                      required
+                      placeholder="https://... enlace a foto terminada"
+                      value={afterImage}
+                      onChange={(e) => setAfterImage(e.target.value)}
+                      className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
+                    />
+                  </div>
+                </div>
+
+                {/* Description */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Detalle del procedimiento aplicado (Opcional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Ej: Tracción en cancha de estiraje, aplicación de fondo epóxico y 2 capas de barniz secado en cabina a 60°C..."
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="w-full h-11 rounded-full font-bold text-xs uppercase tracking-wider text-white bg-[#009fe3] hover:bg-[#0088c6] shadow-md shadow-[#009fe3]/25 transition-all disabled:opacity-50"
+                >
+                  {isSaving ? "Guardando en Supabase..." : "Publicar caso en la web"}
+                </button>
+              </form>
+
+              {/* Live Preview (5 cols) */}
+              <div className="lg:col-span-5 rounded-[22px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-6 space-y-4 shadow-sm">
+                <div className="flex items-center justify-between border-b border-[#e2e8f0] dark:border-[#1e293b] pb-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8]">
+                    Vista Previa del Slider
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setAutoPreview((prev) => !prev)}
+                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border transition-colors ${
+                      autoPreview
+                        ? "bg-[#009fe3]/10 text-[#009fe3] border-[#009fe3]/30"
+                        : "bg-white dark:bg-[#161e2c] text-[#64748b] border-slate-200 dark:border-slate-700"
+                    }`}
+                  >
+                    {autoPreview ? "Auto-animación ON" : "Control manual"}
+                  </button>
+                </div>
+
+                {/* Simulated Before/After Slider (ANTES left, DESPUÉS right) */}
+                <div className="relative w-full aspect-[4/3] rounded-[18px] overflow-hidden bg-slate-200 dark:bg-[#101012] border border-[#e2e8f0] dark:border-[#2a2a2e] select-none">
+                  {beforeImage ? (
+                    <img
+                      src={beforeImage}
+                      alt="Antes"
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-[#94a3b8] text-xs">
+                      <ImageIcon className="w-8 h-8 mb-2" />
+                      <span>Ingresa la URL de la foto Antes</span>
+                    </div>
+                  )}
+
+                  {afterImage && (
+                    <div
+                      className="absolute inset-0 w-full h-full overflow-hidden"
+                      style={{ clipPath: `inset(0 0 0 ${previewSlider}%)` }}
+                    >
+                      <img
+                        src={afterImage}
+                        alt="Después"
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+
+                  <span className="absolute top-3 left-3 text-[10px] font-bold px-2 py-0.5 rounded bg-[#2d3139] text-white">
+                    ANTES
+                  </span>
+                  <span className="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded bg-[#009fe3] text-white">
+                    DESPUÉS
+                  </span>
+
+                  <div
+                    className="absolute inset-y-0 w-0.5 bg-white flex items-center justify-center"
+                    style={{ left: `${previewSlider}%` }}
+                  >
+                    <div className="w-6 h-6 -ml-3 rounded-full bg-white text-black flex items-center justify-center shadow-lg">
+                      <SlidersHorizontal className="w-3 h-3 text-[#009fe3]" />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round(previewSlider)}
+                    onChange={(e) => {
+                      setAutoPreview(false);
+                      setPreviewSlider(Number(e.target.value));
+                    }}
+                    className="w-full accent-[#009fe3]"
+                  />
+                  <div className="flex justify-between text-[10px] text-[#64748b] dark:text-[#94a3b8] mt-1">
+                    <span>100% Después</span>
+                    <span>50% Split</span>
+                    <span>100% Antes</span>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <h4 className="text-sm font-bold text-[#0f172a] dark:text-white">
+                    {title || "Título de ejemplo"}
+                  </h4>
+                  <p className="text-xs text-[#64748b] dark:text-[#94a3b8]">
+                    {vehicle || "Vehículo ejemplo"}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* List of Published Works in Supabase */}
+            <div className="space-y-4 pt-6 border-t border-[#e2e8f0] dark:border-[#1e293b]">
+              <h3 className="text-xl font-bold text-[#0f172a] dark:text-white">
+                Casos publicados en base de datos ({works.length})
+              </h3>
+
+              {isLoadingWorks ? (
+                <AdminWorksSkeleton />
+              ) : works.length === 0 ? (
+                <div className="p-8 rounded-[18px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] text-center text-xs text-[#64748b] dark:text-[#94a3b8]">
+                  Aún no has añadido reparaciones a la base de datos de Supabase. Añade la primera arriba para que se refleje de inmediato en la web.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {works.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-[18px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-3.5 flex flex-col justify-between shadow-sm"
+                    >
+                      <div className="aspect-[4/3] rounded-[12px] overflow-hidden relative mb-2.5">
+                        <img
+                          src={item.afterImage}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute top-2 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#009fe3] text-white">
+                          DESPUÉS
+                        </span>
+                      </div>
+                      <div>
+                        <h5 className="text-xs font-bold text-[#0f172a] dark:text-white line-clamp-1">
+                          {item.title}
+                        </h5>
+                        <p className="text-[11px] text-[#64748b] dark:text-[#94a3b8]">
+                          {item.vehicle}
+                        </p>
+                      </div>
+                      <div className="pt-3 flex items-center justify-between border-t border-[#e2e8f0] dark:border-[#1e293b] mt-3">
+                        <span className="text-[10px] text-[#94a3b8]">{item.repairTime}</span>
+                        <button
+                          onClick={() => handleDeleteWork(item.id)}
+                          className="text-[#94a3b8] hover:text-red-500 p-1 rounded"
+                          title="Eliminar"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 2: SERVICES, PRICES & DURATION MANAGER ==================== */}
+        {activeTab === "services" && (
+          <div className="space-y-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <h1 className="text-3xl font-extrabold text-[#0f172a] dark:text-white tracking-tight">
+                  Catálogo de Servicios, Precios y Tiempos
+                </h1>
+                <p className="text-sm text-[#475569] dark:text-[#94a3b8] mt-1">
+                  Todo lo que edites aquí se actualiza al instante en el apartado de reservas de la web (Mecánica, Mantenimiento, Desabolladura y Pintura).
+                </p>
+              </div>
+              <button
+                onClick={loadData}
+                className="h-9 px-4 rounded-full text-xs font-bold bg-[#f1f5f9] dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-[#2d3139] dark:text-[#f8fafc] hover:border-[#009fe3] transition-colors inline-flex items-center gap-1.5 self-start sm:self-auto"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Recargar</span>
+              </button>
+            </div>
+
+            {/* Add New Service Form */}
+            <form
+              onSubmit={handleCreateService}
+              className="rounded-[22px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-6 sm:p-7 space-y-4 shadow-sm"
+            >
+              <div className="flex items-center justify-between border-b border-[#e2e8f0] dark:border-[#1e293b] pb-3">
+                <h3 className="text-base font-bold text-[#0f172a] dark:text-white flex items-center gap-2">
+                  <Wrench className="w-4 h-4 text-[#009fe3]" />
+                  <span>Agregar nuevo servicio al catálogo de reservas</span>
+                </h3>
+                <span className="text-[11px] text-[#64748b]">Sincronizado con Supabase</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Nombre del servicio *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ej: Cambio de aceite sintético + filtro"
+                    value={svcName}
+                    onChange={(e) => setSvcName(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Área / Categoría *
+                  </label>
+                  <select
+                    value={svcCategory}
+                    onChange={(e) => setSvcCategory(e.target.value as BookingCategoryKey)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  >
+                    {BOOKING_CATEGORIES.map((c) => (
+                      <option key={c.key} value={c.key}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Precio Desde (CLP)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1000}
+                    placeholder="Vacío = Según evaluación"
+                    value={svcPrice}
+                    onChange={(e) => setSvcPrice(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Estimación visible *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ej: 45 min, 2 a 3 hrs, 1 día"
+                    value={svcDurationLabel}
+                    onChange={(e) => setSvcDurationLabel(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Minutos base
+                  </label>
+                  <input
+                    type="number"
+                    min={15}
+                    step={15}
+                    value={svcDurationMin}
+                    onChange={(e) => setSvcDurationMin(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Descripción breve *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Qué incluye este servicio para el cliente..."
+                    value={svcDesc}
+                    onChange={(e) => setSvcDesc(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  disabled={isSavingSvc}
+                  className="h-10 px-7 rounded-full font-bold text-xs uppercase tracking-wider text-white bg-[#009fe3] hover:bg-[#0088c6] shadow-md shadow-[#009fe3]/25 transition-all disabled:opacity-50"
+                >
+                  {isSavingSvc ? "Guardando..." : "+ Guardar servicio"}
+                </button>
+              </div>
+            </form>
+
+            {/* Category Filter Pills */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setServiceCatFilter("ALL")}
+                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  serviceCatFilter === "ALL"
+                    ? "bg-[#009fe3] text-white"
+                    : "bg-slate-100 dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8]"
+                }`}
+              >
+                Todos ({servicesList.length})
+              </button>
+              {BOOKING_CATEGORIES.map((c) => {
+                const count = servicesList.filter((s) => s.category === c.key).length;
+                return (
+                  <button
+                    key={c.key}
+                    onClick={() => setServiceCatFilter(c.key)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                      serviceCatFilter === c.key
+                        ? "bg-[#009fe3] text-white"
+                        : "bg-slate-100 dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8]"
+                    }`}
+                  >
+                    {c.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Services List with Inline Quick Edit */}
+            {isLoadingServices ? (
+              <AdminAppointmentsSkeleton />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredServices.map((svc) => {
+                  const isEditing = editingSvcId === svc.id;
+                  return (
+                    <div
+                      key={svc.id}
+                      className={`rounded-[20px] border p-5 space-y-3 transition-all ${
+                        svc.active
+                          ? "bg-white dark:bg-[#101620] border-[#e2e8f0] dark:border-[#1e293b] shadow-sm"
+                          : "bg-slate-50/60 dark:bg-[#0d121a] border-dashed border-slate-300 dark:border-slate-800 opacity-65"
+                      }`}
+                    >
+                      {isEditing ? (
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input
+                              type="text"
+                              value={editSvcForm.name}
+                              onChange={(e) =>
+                                setEditSvcForm((f) => ({ ...f, name: e.target.value }))
+                              }
+                              className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-xs font-bold"
+                              placeholder="Nombre"
+                            />
+                            <select
+                              value={editSvcForm.category}
+                              onChange={(e) =>
+                                setEditSvcForm((f) => ({
+                                  ...f,
+                                  category: e.target.value as BookingCategoryKey,
+                                }))
+                              }
+                              className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-xs font-bold"
+                            >
+                              {BOOKING_CATEGORIES.map((c) => (
+                                <option key={c.key} value={c.key}>
+                                  {c.label}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="number"
+                              value={editSvcForm.priceFrom}
+                              onChange={(e) =>
+                                setEditSvcForm((f) => ({ ...f, priceFrom: e.target.value }))
+                              }
+                              className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-xs"
+                              placeholder="Precio CLP (vacío = Según evaluación)"
+                            />
+                            <input
+                              type="text"
+                              value={editSvcForm.durationLabel}
+                              onChange={(e) =>
+                                setEditSvcForm((f) => ({ ...f, durationLabel: e.target.value }))
+                              }
+                              className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-xs"
+                              placeholder="Tiempo estimado (ej: 45 min)"
+                            />
+                          </div>
+                          <textarea
+                            rows={2}
+                            value={editSvcForm.description}
+                            onChange={(e) =>
+                              setEditSvcForm((f) => ({ ...f, description: e.target.value }))
+                            }
+                            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-xs"
+                          />
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setEditingSvcId(null)}
+                              className="h-8 px-3 rounded-full text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                              Cancelar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => saveEditService(svc.id)}
+                              className="h-8 px-4 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] inline-flex items-center gap-1"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              Guardar cambios
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#009fe3]/10 text-[#009fe3]">
+                                  {svc.category}
+                                </span>
+                                {!svc.active && (
+                                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500">
+                                    Oculto
+                                  </span>
+                                )}
+                              </div>
+                              <h4 className="text-sm font-black text-[#0f172a] dark:text-white">
+                                {svc.name}
+                              </h4>
+                              <p className="text-xs text-[#64748b] dark:text-[#94a3b8] mt-1">
+                                {svc.description}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                onClick={() => startEditService(svc)}
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-[#009fe3] hover:bg-slate-100 dark:hover:bg-slate-800"
+                                title="Editar precio, tiempo o nombre"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => toggleServiceActive(svc)}
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-[#009fe3] hover:bg-slate-100 dark:hover:bg-slate-800"
+                                title={svc.active ? "Ocultar de la web" : "Mostrar en la web"}
+                              >
+                                {svc.active ? (
+                                  <Eye className="w-3.5 h-3.5" />
+                                ) : (
+                                  <EyeOff className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                              <button
+                                onClick={() => handleDeleteService(svc.id)}
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-red-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                title="Eliminar"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                            <span className="font-black text-[#009fe3]">
+                              {formatCLP(svc.priceFrom)}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-[#475569] dark:text-[#94a3b8]">
+                              <Clock className="w-3.5 h-3.5 text-[#009fe3]" />
+                              <span>{svc.durationLabel || `${svc.durationMin} min`}</span>
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==================== TAB 3: APPOINTMENTS & AGENDA MANAGER ==================== */}
+        {activeTab === "appointments" && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <h1 className="text-3xl font-extrabold text-[#0f172a] dark:text-white tracking-tight">
+                  Gestión de Citas y Recepciones
+                </h1>
+                <p className="text-sm text-[#64748b] dark:text-[#94a3b8] mt-1">
+                  Reservas creadas por los clientes desde el calendario en tiempo real. Cancelar una cita libera automáticamente ese bloque horario.
+                </p>
+              </div>
+
+              <button
+                onClick={loadData}
+                className="h-9 px-4 rounded-full text-xs font-bold bg-[#f1f5f9] dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-[#2d3139] dark:text-[#f8fafc] hover:border-[#009fe3] transition-colors inline-flex items-center gap-1.5 self-start sm:self-auto shadow-sm"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Actualizar lista</span>
+              </button>
+            </div>
+
+            {/* Status Filter Chips */}
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: "ALL", label: `Todas (${appointments.length})` },
+                { id: "PENDING", label: `Pendientes (${pendingCount})` },
+                {
+                  id: "CONFIRMED",
+                  label: `Confirmadas (${appointments.filter((a) => a.status === "CONFIRMED").length})`,
+                },
+                {
+                  id: "COMPLETED",
+                  label: `Completadas (${appointments.filter((a) => a.status === "COMPLETED").length})`,
+                },
+                {
+                  id: "CANCELLED",
+                  label: `Canceladas (${appointments.filter((a) => a.status === "CANCELLED").length})`,
+                },
+              ].map((st) => (
+                <button
+                  key={st.id}
+                  onClick={() => setStatusFilter(st.id as any)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    statusFilter === st.id
+                      ? "bg-[#009fe3] text-white"
+                      : "bg-slate-100 dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8]"
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+
+            {isLoadingApps ? (
+              <AdminAppointmentsSkeleton />
+            ) : filteredAppointments.length === 0 ? (
+              <div className="p-12 rounded-[22px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] text-center space-y-3">
+                <Calendar className="w-10 h-10 text-[#94a3b8] mx-auto" />
+                <h3 className="text-base font-bold text-[#0f172a] dark:text-white">
+                  No hay citas en esta vista
+                </h3>
+                <p className="text-xs text-[#64748b] dark:text-[#94a3b8] max-w-sm mx-auto">
+                  Las reservas realizadas por los clientes desde el calendario de la web aparecerán aquí en tiempo real.
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-[22px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] overflow-hidden shadow-sm">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#f8fafc] dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8] uppercase font-bold tracking-wider border-b border-[#e2e8f0] dark:border-[#1e293b]">
+                      <tr>
+                        <th className="py-3 px-4">Código & Fecha</th>
+                        <th className="py-3 px-4">Cliente</th>
+                        <th className="py-3 px-4">Vehículo & Patente</th>
+                        <th className="py-3 px-4">Servicio & Estimado</th>
+                        <th className="py-3 px-4">Estado</th>
+                        <th className="py-3 px-4 text-right">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#e2e8f0] dark:divide-[#1e293b]">
+                      {filteredAppointments.map((app) => (
+                        <tr
+                          key={app.id}
+                          className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors"
+                        >
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            {app.bookingCode && (
+                              <span className="font-mono font-black text-[10px] text-[#009fe3] block mb-0.5">
+                                {app.bookingCode}
+                              </span>
+                            )}
+                            <span className="font-bold text-[#0f172a] dark:text-white">
+                              {new Date(app.date).toLocaleDateString("es-CL", {
+                                timeZone: "America/Santiago",
+                              })}{" "}
+                              ·{" "}
+                              {new Date(app.date).toLocaleTimeString("es-CL", {
+                                timeZone: "America/Santiago",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <p className="font-semibold text-[#0f172a] dark:text-white">
+                              {app.clientName}
+                            </p>
+                            <p className="text-[#64748b] dark:text-[#94a3b8]">{app.clientPhone}</p>
+                            {app.clientEmail && (
+                              <p className="text-[10px] text-slate-400">{app.clientEmail}</p>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-mono font-bold text-[#009fe3] bg-[#e0f2fe] dark:bg-[#009fe3]/15 px-1.5 py-0.5 rounded border border-[#009fe3]/30">
+                                {app.plateNumber}
+                              </span>
+                              <span className="font-medium text-[#0f172a] dark:text-white">
+                                {app.brandModel || "-"} {app.year ? `(${app.year})` : ""}
+                              </span>
+                            </div>
+                            {(app.mileage || app.selectedParts) && (
+                              <p className="text-[10px] text-slate-500 mt-1 max-w-[200px] truncate">
+                                {app.mileage ? `Km: ${app.mileage}` : ""}
+                                {app.selectedParts ? `Zonas: ${app.selectedParts}` : ""}
+                              </p>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 max-w-xs">
+                            <p className="font-bold text-[#0f172a] dark:text-white truncate">
+                              {app.service?.name || "Servicio taller"}
+                            </p>
+                            <p className="text-[11px] text-[#009fe3] font-semibold">
+                              {formatCLP(app.estimatedPrice ?? app.service?.priceFrom)} ·{" "}
+                              {app.estimatedDuration || app.service?.durationLabel || "60 min"}
+                            </p>
+                            {app.notes && (
+                              <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                                Nota: {app.notes}
+                              </p>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <select
+                              value={app.status}
+                              onChange={(e) => handleStatusChange(app.id, e.target.value)}
+                              className="bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-xs font-semibold rounded-lg px-2.5 py-1 text-[#0f172a] dark:text-white focus:outline-none focus:border-[#009fe3]"
+                            >
+                              <option value="PENDING">Pendiente</option>
+                              <option value="CONFIRMED">Confirmada</option>
+                              <option value="COMPLETED">Completada</option>
+                              <option value="CANCELLED">Cancelada</option>
+                            </select>
+                          </td>
+                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              <a
+                                href={`https://wa.me/${app.clientPhone.replace(/\D/g, "")}?text=Hola%20${encodeURIComponent(
+                                  app.clientName
+                                )},%20te%20escribimos%20de%20Quality%20Maule%20SpA%20respecto%20a%20tu%20reserva%20${encodeURIComponent(
+                                  app.bookingCode || ""
+                                )}.`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] transition-colors"
+                              >
+                                <Phone className="w-3 h-3" />
+                                <span>WhatsApp</span>
+                              </a>
+                              <button
+                                onClick={() => handleDeleteAppointment(app.id)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                title="Eliminar cita"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
