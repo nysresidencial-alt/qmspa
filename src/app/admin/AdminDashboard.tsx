@@ -4,8 +4,11 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar,
+  CalendarDays,
+  List,
   Image as ImageIcon,
   Plus,
   Trash2,
@@ -45,6 +48,7 @@ import {
 } from "@/app/actions/admin";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminWorksSkeleton, AdminAppointmentsSkeleton } from "@/components/Skeletons";
+import { AdminAppointmentsCalendar } from "./AdminAppointmentsCalendar";
 import { BOOKING_CATEGORIES, formatCLP, type BookingCategoryKey } from "@/lib/defaultServices";
 
 export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
@@ -121,6 +125,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   // Appointments state
   const [appointments, setAppointments] = useState<any[]>([]);
   const [isLoadingApps, setIsLoadingApps] = useState(true);
+  const [appointmentsView, setAppointmentsView] = useState<"calendar" | "list">("calendar");
   const [statusFilter, setStatusFilter] = useState<
     "ALL" | "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED"
   >("ALL");
@@ -1096,52 +1101,116 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
               </button>
             </div>
 
-            {/* Status Filter Chips */}
-            <div className="flex flex-wrap gap-2">
-              {[
-                { id: "ALL", label: `Todas (${appointments.length})` },
-                { id: "PENDING", label: `Pendientes (${pendingCount})` },
-                {
-                  id: "CONFIRMED",
-                  label: `Confirmadas (${appointments.filter((a) => a.status === "CONFIRMED").length})`,
-                },
-                {
-                  id: "COMPLETED",
-                  label: `Completadas (${appointments.filter((a) => a.status === "COMPLETED").length})`,
-                },
-                {
-                  id: "CANCELLED",
-                  label: `Canceladas (${appointments.filter((a) => a.status === "CANCELLED").length})`,
-                },
-              ].map((st) => (
-                <button
-                  key={st.id}
-                  onClick={() => setStatusFilter(st.id as any)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
-                    statusFilter === st.id
-                      ? "bg-[#009fe3] text-white"
-                      : "bg-slate-100 dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8]"
-                  }`}
-                >
-                  {st.label}
-                </button>
-              ))}
+            {/* Controls Row: Status Filter Chips + Animated Calendar/List Switcher */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: "ALL", label: `Todas (${appointments.length})` },
+                  { id: "PENDING", label: `Pendientes (${pendingCount})` },
+                  {
+                    id: "CONFIRMED",
+                    label: `Confirmadas (${appointments.filter((a) => a.status === "CONFIRMED").length})`,
+                  },
+                  {
+                    id: "COMPLETED",
+                    label: `Completadas (${appointments.filter((a) => a.status === "COMPLETED").length})`,
+                  },
+                  {
+                    id: "CANCELLED",
+                    label: `Canceladas (${appointments.filter((a) => a.status === "CANCELLED").length})`,
+                  },
+                ].map((st) => (
+                  <button
+                    key={st.id}
+                    onClick={() => setStatusFilter(st.id as any)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                      statusFilter === st.id
+                        ? "bg-[#009fe3] text-white shadow-sm shadow-[#009fe3]/25"
+                        : "bg-slate-100 dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Animated Segmented Toggle: Calendario vs Lista */}
+              <div className="inline-flex p-1 rounded-full bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 self-start md:self-auto shadow-inner">
+                {[
+                  { id: "calendar" as const, label: "Calendario", icon: CalendarDays },
+                  { id: "list" as const, label: "Lista", icon: List },
+                ].map((v) => {
+                  const Icon = v.icon;
+                  const active = appointmentsView === v.id;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => setAppointmentsView(v.id)}
+                      className={`relative px-4 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 ${
+                        active
+                          ? "text-white"
+                          : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
+                      }`}
+                    >
+                      {active && (
+                        <motion.div
+                          layoutId="adminAppsViewPill"
+                          className="absolute inset-0 rounded-full bg-[#009fe3] shadow-sm shadow-[#009fe3]/30"
+                          transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                        />
+                      )}
+                      <Icon className="w-3.5 h-3.5 relative z-10" />
+                      <span className="relative z-10">{v.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {isLoadingApps ? (
               <AdminAppointmentsSkeleton />
-            ) : filteredAppointments.length === 0 ? (
-              <div className="p-12 rounded-[22px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] text-center space-y-3">
-                <Calendar className="w-10 h-10 text-[#94a3b8] mx-auto" />
-                <h3 className="text-base font-bold text-[#0f172a] dark:text-white">
-                  No hay citas en esta vista
-                </h3>
-                <p className="text-xs text-[#64748b] dark:text-[#94a3b8] max-w-sm mx-auto">
-                  Las reservas realizadas por los clientes desde el calendario de la web aparecerán aquí en tiempo real.
-                </p>
-              </div>
             ) : (
-              <div className="rounded-[22px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] overflow-hidden shadow-sm">
+              <AnimatePresence mode="wait">
+                {appointmentsView === "calendar" ? (
+                  <motion.div
+                    key="view-calendar"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <AdminAppointmentsCalendar
+                      appointments={filteredAppointments}
+                      onStatusChange={handleStatusChange}
+                      onDelete={handleDeleteAppointment}
+                    />
+                  </motion.div>
+                ) : filteredAppointments.length === 0 ? (
+                  <motion.div
+                    key="view-empty"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    className="p-12 rounded-[22px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] text-center space-y-3"
+                  >
+                    <Calendar className="w-10 h-10 text-[#94a3b8] mx-auto" />
+                    <h3 className="text-base font-bold text-[#0f172a] dark:text-white">
+                      No hay citas en esta vista
+                    </h3>
+                    <p className="text-xs text-[#64748b] dark:text-[#94a3b8] max-w-sm mx-auto">
+                      Las reservas realizadas por los clientes desde el calendario de la web aparecerán aquí en tiempo real.
+                    </p>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="view-list"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    className="rounded-[22px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] overflow-hidden shadow-sm"
+                  >
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#f8fafc] dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8] uppercase font-bold tracking-wider border-b border-[#e2e8f0] dark:border-[#1e293b]">
@@ -1258,7 +1327,9 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                     </tbody>
                   </table>
                 </div>
-              </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             )}
           </div>
         )}
