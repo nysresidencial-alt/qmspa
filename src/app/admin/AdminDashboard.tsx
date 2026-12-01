@@ -21,8 +21,16 @@ import {
   EyeOff,
   RefreshCw,
   LogOut,
+  Users,
+  ShieldCheck,
 } from "lucide-react";
-import { logoutAdminAction } from "@/app/actions/auth";
+import {
+  logoutAdminAction,
+  listTeamUsersAction,
+  createTeamUserAction,
+  deleteTeamUserAction,
+} from "@/app/actions/auth";
+import type { AdminRole, AdminSessionUser } from "@/lib/adminAuth";
 import {
   getShowcaseWorks,
   createShowcaseWork,
@@ -39,10 +47,22 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminWorksSkeleton, AdminAppointmentsSkeleton } from "@/components/Skeletons";
 import { BOOKING_CATEGORIES, formatCLP, type BookingCategoryKey } from "@/lib/defaultServices";
 
-export function AdminDashboard({ adminUser }: { adminUser: string }) {
+export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"showcase" | "services" | "appointments">("appointments");
+  const isSuperAdmin = adminUser.role === "super_admin";
+  const [activeTab, setActiveTab] = useState<"showcase" | "services" | "appointments" | "team">(
+    "appointments"
+  );
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  // Super Admin Team state
+  const [teamUsers, setTeamUsers] = useState<any[]>([]);
+  const [isLoadingTeam, setIsLoadingTeam] = useState(false);
+  const [newUserEmail, setNewUserEmail] = useState("");
+  const [newUserName, setNewUserName] = useState("");
+  const [newUserPass, setNewUserPass] = useState("");
+  const [newUserRole, setNewUserRole] = useState<AdminRole>("recepcion");
+  const [isSavingUser, setIsSavingUser] = useState(false);
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -144,6 +164,13 @@ export function AdminDashboard({ adminUser }: { adminUser: string }) {
 
     if (resApps.success) setAppointments(resApps.data || []);
     setIsLoadingApps(false);
+
+    if (isSuperAdmin) {
+      setIsLoadingTeam(true);
+      const resTeam = await listTeamUsersAction();
+      if (resTeam.success) setTeamUsers(resTeam.data || []);
+      setIsLoadingTeam(false);
+    }
   };
 
   useEffect(() => {
@@ -282,6 +309,36 @@ export function AdminDashboard({ adminUser }: { adminUser: string }) {
     }
   };
 
+  // --- Super Admin Team Handlers ---
+  const handleCreateTeamUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingUser(true);
+    const res = await createTeamUserAction({
+      email: newUserEmail,
+      password: newUserPass,
+      name: newUserName,
+      role: newUserRole,
+    });
+    setIsSavingUser(false);
+    if (res.success) {
+      setNewUserEmail("");
+      setNewUserName("");
+      setNewUserPass("");
+      setNewUserRole("recepcion");
+      loadData();
+    } else {
+      alert(res.error || "No se pudo crear el usuario");
+    }
+  };
+
+  const handleDeleteTeamUser = async (id: string, email: string) => {
+    if (confirm(`¿Seguro que deseas revocar el acceso a ${email}?`)) {
+      const res = await deleteTeamUserAction(id);
+      if (!res.success) alert(res.error || "Error al eliminar usuario");
+      loadData();
+    }
+  };
+
   const filteredServices =
     serviceCatFilter === "ALL"
       ? servicesList
@@ -319,7 +376,7 @@ export function AdminDashboard({ adminUser }: { adminUser: string }) {
                 />
               </div>
               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#e0f2fe] text-[#009fe3] border border-[#009fe3]/30">
-                Panel Taller
+                {isSuperAdmin ? "Super Admin" : "Recepción QM"}
               </span>
             </div>
           </div>
@@ -370,13 +427,26 @@ export function AdminDashboard({ adminUser }: { adminUser: string }) {
                   </span>
                 )}
               </button>
+              {isSuperAdmin && (
+                <button
+                  onClick={() => setActiveTab("team")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
+                    activeTab === "team"
+                      ? "bg-[#009fe3] text-white shadow-sm"
+                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>Equipo ({teamUsers.length})</span>
+                </button>
+              )}
             </div>
 
             <button
               type="button"
               onClick={handleLogout}
               disabled={isLoggingOut}
-              title={`Cerrar sesión (${adminUser})`}
+              title={`Cerrar sesión (${adminUser.email})`}
               className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 hover:bg-red-100 dark:hover:bg-red-950/60 transition-colors shrink-0 disabled:opacity-50"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -1182,6 +1252,168 @@ export function AdminDashboard({ adminUser }: { adminUser: string }) {
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==================== TAB 4: SUPER ADMIN TEAM MANAGER ==================== */}
+        {activeTab === "team" && isSuperAdmin && (
+          <div className="space-y-10">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#009fe3]/10 text-[#009fe3] text-[10px] font-black uppercase tracking-widest mb-2">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Solo Super Admin · Supabase Auth</span>
+              </div>
+              <h1 className="text-3xl font-extrabold text-[#0f172a] dark:text-white tracking-tight">
+                Usuarios y Accesos del Taller
+              </h1>
+              <p className="text-sm text-[#475569] dark:text-[#94a3b8] mt-1">
+                Crea o revoca cuentas de acceso para la recepcionista o administradores directamente en Supabase Auth.
+              </p>
+            </div>
+
+            {/* Create Staff Form */}
+            <form
+              onSubmit={handleCreateTeamUser}
+              className="rounded-[22px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-6 sm:p-7 space-y-4 shadow-sm"
+            >
+              <h3 className="text-base font-bold text-[#0f172a] dark:text-white flex items-center gap-2 border-b border-[#e2e8f0] dark:border-[#1e293b] pb-3">
+                <Plus className="w-4 h-4 text-[#009fe3]" />
+                <span>Crear cuenta de acceso</span>
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Nombre *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ej: Recepción QM"
+                    value={newUserName}
+                    onChange={(e) => setNewUserName(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Correo electrónico *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="recepcion@qmspa.cl"
+                    value={newUserEmail}
+                    onChange={(e) => setNewUserEmail(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Contraseña (mín. 6) *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    placeholder="••••••••"
+                    value={newUserPass}
+                    onChange={(e) => setNewUserPass(e.target.value)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
+                    Rol
+                  </label>
+                  <select
+                    value={newUserRole}
+                    onChange={(e) => setNewUserRole(e.target.value as AdminRole)}
+                    className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
+                  >
+                    <option value="recepcion">Recepción (Citas, Servicios, Fotos)</option>
+                    <option value="admin">Admin Taller</option>
+                    <option value="super_admin">Super Admin (Control Total)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  disabled={isSavingUser}
+                  className="h-10 px-7 rounded-full font-bold text-xs uppercase tracking-wider text-white bg-[#009fe3] hover:bg-[#0088c6] shadow-md shadow-[#009fe3]/25 transition-all disabled:opacity-50"
+                >
+                  {isSavingUser ? "Creando en Supabase..." : "+ Crear usuario"}
+                </button>
+              </div>
+            </form>
+
+            {/* Staff List */}
+            {isLoadingTeam ? (
+              <AdminAppointmentsSkeleton />
+            ) : (
+              <div className="rounded-[22px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] overflow-hidden shadow-sm">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#f8fafc] dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8] uppercase font-bold tracking-wider border-b border-[#e2e8f0] dark:border-[#1e293b]">
+                      <tr>
+                        <th className="py-3 px-4">Nombre</th>
+                        <th className="py-3 px-4">Correo</th>
+                        <th className="py-3 px-4">Rol</th>
+                        <th className="py-3 px-4">Último acceso</th>
+                        <th className="py-3 px-4 text-right">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#e2e8f0] dark:divide-[#1e293b]">
+                      {teamUsers.map((u) => (
+                        <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
+                          <td className="py-3.5 px-4 font-bold text-[#0f172a] dark:text-white">
+                            {u.name}
+                          </td>
+                          <td className="py-3.5 px-4 text-[#475569] dark:text-[#94a3b8]">
+                            {u.email}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span
+                              className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                                u.role === "super_admin"
+                                  ? "bg-[#009fe3] text-white"
+                                  : "bg-slate-100 dark:bg-slate-800 text-[#334155] dark:text-slate-300"
+                              }`}
+                            >
+                              {u.role}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-[#64748b] dark:text-[#94a3b8]">
+                            {u.lastSignInAt
+                              ? new Date(u.lastSignInAt).toLocaleString("es-CL", {
+                                  timeZone: "America/Santiago",
+                                })
+                              : "Sin ingresos aún"}
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            {u.id === adminUser.id ? (
+                              <span className="text-[11px] font-semibold text-slate-400">
+                                Tu cuenta
+                              </span>
+                            ) : (
+                              <button
+                                onClick={() => handleDeleteTeamUser(u.id, u.email)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                title="Revocar acceso"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </td>
                         </tr>
                       ))}

@@ -1,95 +1,75 @@
-import crypto from "crypto";
-import { cookies } from "next/headers";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-const COOKIE_NAME = "qm_admin_session";
-const SESSION_DURATION_SEC = 60 * 60 * 24 * 7; // 7 days
+export type AdminRole = "super_admin" | "admin" | "recepcion";
 
-function getAuthConfig() {
-  const username = process.env.ADMIN_USER || "recepcion";
-  const password = process.env.ADMIN_PASSWORD || "qm2026";
-  const secret =
-    process.env.ADMIN_SESSION_SECRET ||
-    crypto
-      .createHash("sha256")
-      .update(`${username}:${password}:qm-talca-session-v1`)
-      .digest("hex");
-  return { username, password, secret };
+export interface AdminSessionUser {
+  id: string;
+  email: string;
+  name: string;
+  role: AdminRole;
 }
 
-function safeEqual(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, "utf8");
-  const bufB = Buffer.from(b, "utf8");
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
+const ALLOWED_ROLES: AdminRole[] = ["super_admin", "admin", "recepcion"];
+
+function extractRole(user: {
+  app_metadata?: Record<string, unknown>;
+  user_metadata?: Record<string, unknown>;
+}): AdminRole | null {
+  const appRole = user.app_metadata?.role;
+  if (typeof appRole === "string" && ALLOWED_ROLES.includes(appRole as AdminRole)) {
+    return appRole as AdminRole;
+  }
+  return null;
 }
 
-function signPayload(payloadB64: string, secret: string): string {
-  return crypto.createHmac("sha256", secret).update(payloadB64).digest("base64url");
-}
+export async function getAdminSession(): Promise<AdminSessionUser | null> {
+  // Keep cookies() outside try/catch so Next.js 16 Partial Prerendering
+  // cleanly hands the Suspense boundary to dynamic request streaming.
+  const supabase = await createSupabaseServerClient();
 
-export function verifyAdminCredentials(inputUser: string, inputPass: string): boolean {
-  const { username, password } = getAuthConfig();
-  const userOk = safeEqual(inputUser.trim().toLowerCase(), username.trim().toLowerCase());
-  const passOk = safeEqual(inputPass, password);
-  return userOk && passOk;
-}
-
-export async function createAdminSession(username: string): Promise<void> {
-  const { secret } = getAuthConfig();
-  const exp = Date.now() + SESSION_DURATION_SEC * 1000;
-  const payloadB64 = Buffer.from(JSON.stringify({ user: username, exp }), "utf8").toString(
-    "base64url"
-  );
-  const sig = signPayload(payloadB64, secret);
-  const token = `${payloadB64}.${sig}`;
-
-  const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: SESSION_DURATION_SEC,
-  });
-}
-
-export async function clearAdminSession(): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.delete(COOKIE_NAME);
-}
-
-export async function getAdminSession(): Promise<{ user: string } | null> {
   try {
-    const cookieStore = await cookies();
-    const raw = cookieStore.get(COOKIE_NAME)?.value;
-    if (!raw || !raw.includes(".")) return null;
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
 
-    const [payloadB64, sig] = raw.split(".");
-    if (!payloadB64 || !sig) return null;
-
-    const { secret } = getAuthConfig();
-    const expectedSig = signPayload(payloadB64, secret);
-    if (!safeEqual(sig, expectedSig)) return null;
-
-    const decoded = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8")) as {
-      user?: string;
-      exp?: number;
-    };
-
-    if (!decoded.user || !decoded.exp || Date.now() > decoded.exp) {
+    if (error || !user || !user.email) {
       return null;
     }
 
-    return { user: decoded.user };
-  } catch {
+    const role = extractRole(user);
+    if (!role) {
+      return null;
+    }
+
+    const displayName =
+      (typeof user.user_metadata?.name === "string" && user.user_metadata.name.trim()) ||
+      user.email.split("@")[0];
+
+    return {
+      id: user.id,
+      email: user.email,
+      name: displayName,
+      role,
+    };
+  } catch (err) {
+    console.error("Error verifying Supabase admin session:", err);
     return null;
   }
 }
 
-export async function requireAdminSession(): Promise<{ user: string }> {
+export async function requireAdminSession(): Promise<AdminSessionUser> {
   const session = await getAdminSession();
   if (!session) {
     throw new Error("UNAUTHORIZED");
+  }
+  return session;
+}
+
+export async function requireSuperAdminSession(): Promise<AdminSessionUser> {
+  const session = await requireAdminSession();
+  if (session.role !== "super_admin") {
+    throw new Error("FORBIDDEN");
   }
   return session;
 }

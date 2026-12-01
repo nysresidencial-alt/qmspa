@@ -9,7 +9,7 @@ async function AdminGate() {
   if (!session) {
     return <AdminLogin />;
   }
-  return <AdminDashboard adminUser={session.user} />;
+  return <AdminDashboard adminUser={session} />;
 }
 
 export default function AdminPage() {

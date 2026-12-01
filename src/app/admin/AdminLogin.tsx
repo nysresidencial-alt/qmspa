@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lock, User, Eye, EyeOff, ArrowLeft, ShieldCheck, Loader2, AlertCircle } from "lucide-react";
+import { Lock, Mail, Eye, EyeOff, ArrowLeft, ShieldCheck, Loader2, AlertCircle } from "lucide-react";
 import { loginAdminAction } from "@/app/actions/auth";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function AdminLogin() {
   const router = useRouter();
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export function AdminLogin() {
     setError(null);
     setIsLoading(true);
 
-    const res = await loginAdminAction(username, password);
+    const res = await loginAdminAction(email, password);
     if (res.success) {
       router.refresh();
     } else {
@@ -106,21 +106,21 @@ export function AdminLogin() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
-                htmlFor="admin-user"
+                htmlFor="admin-email"
                 className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5"
               >
-                Usuario
+                Correo electrónico
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
-                  id="admin-user"
-                  type="text"
+                  id="admin-email"
+                  type="email"
                   required
-                  autoComplete="username"
-                  placeholder="Ej: recepcion"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="email"
+                  placeholder="correo@qmspa.cl"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className="w-full h-11 pl-10 pr-4 rounded-xl bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-sm text-[#0f172a] dark:text-white focus:outline-none focus:border-[#009fe3] transition-colors"
                 />
               </div>
