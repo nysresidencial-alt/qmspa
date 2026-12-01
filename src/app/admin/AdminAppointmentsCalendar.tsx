@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronLeft,
@@ -149,6 +149,16 @@ export function AdminAppointmentsCalendar({
   const [calMonth, setCalMonth] = useState(12); // 1-12
   const [monthDir, setMonthDir] = useState(1);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const dayViewRef = useRef<HTMLDivElement>(null);
+
+  const handleSelectDay = (iso: string) => {
+    setSelectedDate(iso);
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setTimeout(() => {
+        dayViewRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 90);
+    }
+  };
 
   // Group appointments by Chile YYYY-MM-DD and sort each day chronologically
   const appointmentsByDay = useMemo(() => {
@@ -261,24 +271,24 @@ export function AdminAppointmentsCalendar({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* LEFT: Interactive Month Calendar (7 cols) */}
-      <div className="lg:col-span-7 rounded-[24px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-5 sm:p-6 shadow-sm">
+      <div className="lg:col-span-7 rounded-[20px] sm:rounded-[24px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-3.5 sm:p-6 shadow-sm">
         {/* Month Header */}
-        <div className="flex items-center justify-between gap-3 mb-5">
+        <div className="flex items-center justify-between gap-2 sm:gap-3 mb-4 sm:mb-5">
           <div>
             <span className="text-[10px] font-black uppercase tracking-widest text-[#009fe3] block">
               AGENDA MENSUAL · {monthTotalCount}{" "}
               {monthTotalCount === 1 ? "RESERVA" : "RESERVAS"}
             </span>
-            <h3 className="text-xl font-black text-[#0f172a] dark:text-white">
+            <h3 className="text-lg sm:text-xl font-black text-[#0f172a] dark:text-white">
               {MONTH_NAMES_ES[calMonth - 1]} {calYear}
             </h3>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleJumpToday}
-              className="h-9 px-3.5 rounded-full text-xs font-bold bg-white dark:bg-[#161e2c] border border-slate-200 dark:border-slate-700 text-[#334155] dark:text-slate-300 hover:border-[#009fe3] hover:text-[#009fe3] transition-colors"
+              className="h-8 sm:h-9 px-3 sm:px-3.5 rounded-full text-xs font-bold bg-white dark:bg-[#161e2c] border border-slate-200 dark:border-slate-700 text-[#334155] dark:text-slate-300 hover:border-[#009fe3] hover:text-[#009fe3] transition-colors"
             >
               Hoy
             </button>
@@ -286,7 +296,7 @@ export function AdminAppointmentsCalendar({
               type="button"
               onClick={handlePrevMonth}
               aria-label="Mes anterior"
-              className="w-9 h-9 rounded-full bg-white dark:bg-[#161e2c] border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[#334155] dark:text-slate-300 hover:border-[#009fe3] hover:text-[#009fe3] transition-colors"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white dark:bg-[#161e2c] border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[#334155] dark:text-slate-300 hover:border-[#009fe3] hover:text-[#009fe3] transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -294,7 +304,7 @@ export function AdminAppointmentsCalendar({
               type="button"
               onClick={handleNextMonth}
               aria-label="Mes siguiente"
-              className="w-9 h-9 rounded-full bg-white dark:bg-[#161e2c] border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[#334155] dark:text-slate-300 hover:border-[#009fe3] hover:text-[#009fe3] transition-colors"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white dark:bg-[#161e2c] border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[#334155] dark:text-slate-300 hover:border-[#009fe3] hover:text-[#009fe3] transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -302,11 +312,11 @@ export function AdminAppointmentsCalendar({
         </div>
 
         {/* Weekday Headers */}
-        <div className="grid grid-cols-7 gap-1.5 text-center mb-2">
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center mb-1.5 sm:mb-2">
           {WEEKDAY_HEADERS.map((wd, idx) => (
             <span
               key={wd}
-              className={`text-[11px] font-bold uppercase tracking-wider py-1 ${
+              className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-wider py-1 ${
                 idx === 6 ? "text-slate-400" : "text-[#64748b] dark:text-[#94a3b8]"
               }`}
             >
@@ -323,7 +333,7 @@ export function AdminAppointmentsCalendar({
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: monthDir * -20 }}
             transition={{ duration: 0.22 }}
-            className="grid grid-cols-7 gap-1.5 sm:gap-2"
+            className="grid grid-cols-7 gap-1 sm:gap-2"
           >
             {calendarCells.map((cell, idx) => {
               if (!cell.day || !cell.iso) {
@@ -342,8 +352,8 @@ export function AdminAppointmentsCalendar({
                   type="button"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  onClick={() => setSelectedDate(cell.iso)}
-                  className={`relative aspect-square rounded-2xl flex flex-col items-center justify-center p-1 border-2 transition-all ${
+                  onClick={() => handleSelectDay(cell.iso!)}
+                  className={`relative aspect-square min-h-[44px] rounded-xl sm:rounded-2xl flex flex-col items-center justify-center p-0.5 sm:p-1 border-2 transition-all ${
                     isSelected
                       ? "bg-[#009fe3] border-[#009fe3] text-white shadow-lg shadow-[#009fe3]/35"
                       : hasApps
@@ -358,19 +368,33 @@ export function AdminAppointmentsCalendar({
                     {cell.day}
                   </span>
 
-                  {/* Today tiny ring indicator */}
+                  {/* Today tiny indicator */}
                   {cell.isToday && !isSelected && (
                     <span
                       title="Hoy"
-                      className="absolute top-1.5 left-1.5 w-1.5 h-1.5 rounded-full bg-[#009fe3]"
+                      className="absolute top-1 left-1 sm:top-1.5 sm:left-1.5 w-1.5 h-1.5 rounded-full bg-[#009fe3]"
                     />
                   )}
 
-                  {/* Reservation Count Pill & Status Dots */}
+                  {/* Reservation Markers: Compact badge on mobile, Full pill + dots on desktop */}
                   {hasApps && (
                     <>
+                      {/* Mobile compact numeric badge */}
                       <span
-                        className={`mt-1 px-1.5 py-[1px] rounded-full text-[9px] sm:text-[10px] font-black leading-tight ${
+                        className={`sm:hidden mt-1 min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-black flex items-center justify-center leading-none ${
+                          isSelected
+                            ? "bg-white text-[#009fe3]"
+                            : hasPending
+                            ? "bg-amber-400 text-[#0f172a]"
+                            : "bg-[#009fe3] text-white"
+                        }`}
+                      >
+                        {count}
+                      </span>
+
+                      {/* Desktop full pill + status dots */}
+                      <span
+                        className={`hidden sm:inline-block mt-1 px-1.5 py-[1px] rounded-full text-[10px] font-black leading-tight ${
                           isSelected
                             ? "bg-white text-[#009fe3]"
                             : hasPending
@@ -381,7 +405,6 @@ export function AdminAppointmentsCalendar({
                         {count} {count === 1 ? "cita" : "citas"}
                       </span>
 
-                      {/* Up to 3 status dots on desktop */}
                       <div className="hidden sm:flex items-center gap-0.5 mt-0.5">
                         {dayApps.slice(0, 3).map((a) => (
                           <span
@@ -401,10 +424,10 @@ export function AdminAppointmentsCalendar({
         </AnimatePresence>
 
         {/* Calendar Legend */}
-        <div className="flex flex-wrap items-center gap-4 mt-5 pt-4 border-t border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-[#64748b] dark:text-[#94a3b8]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-4 sm:mt-5 pt-3.5 sm:pt-4 border-t border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-[#64748b] dark:text-[#94a3b8]">
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-            Con pendientes
+            Pendientes
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[#009fe3]" />
@@ -414,14 +437,14 @@ export function AdminAppointmentsCalendar({
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
             Completadas
           </span>
-          <span className="ml-auto text-[10px] text-slate-400">
-            Haz clic en un día para ver detalle
-          </span>
         </div>
       </div>
 
       {/* RIGHT: Animated Day View Panel (5 cols) */}
-      <div className="lg:col-span-5 rounded-[24px] bg-white dark:bg-[#101620] border-2 border-[#e2e8f0] dark:border-[#1e293b] p-5 sm:p-6 shadow-sm min-h-[440px] flex flex-col">
+      <div
+        ref={dayViewRef}
+        className="lg:col-span-5 rounded-[20px] sm:rounded-[24px] bg-white dark:bg-[#101620] border-2 border-[#e2e8f0] dark:border-[#1e293b] p-4 sm:p-6 shadow-sm min-h-[320px] sm:min-h-[440px] flex flex-col scroll-mt-28"
+      >
         <AnimatePresence mode="wait">
           {!selectedDate ? (
             <motion.div

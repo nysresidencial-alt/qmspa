@@ -28,7 +28,7 @@ export function LocationSection() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
           {/* Left: Custom Vector Map (7 cols) */}
           <ScrollReveal direction="right" delay={0.1} className="lg:col-span-7 flex">
-          <div className="w-full rounded-[24px] overflow-hidden bg-[#f1f5f9] dark:bg-[#121214] border border-[#e2e8f0] dark:border-[#1e293b] relative min-h-[460px] flex items-center justify-center p-6 group shadow-sm">
+          <div className="w-full rounded-[24px] overflow-hidden bg-[#f1f5f9] dark:bg-[#121214] border border-[#e2e8f0] dark:border-[#1e293b] relative min-h-[300px] sm:min-h-[440px] flex items-center justify-center p-6 group shadow-sm">
             {/* Styled Map Roads and Blocks SVG */}
             <svg
               viewBox="0 0 800 460"
@@ -129,7 +129,7 @@ export function LocationSection() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-3 pt-4 border-t border-[#e2e8f0] dark:border-[#1e293b]">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 pt-4 border-t border-[#e2e8f0] dark:border-[#1e293b]">
               <a
                 href="https://maps.google.com/?q=9+Norte+1020+Talca"
                 target="_blank"

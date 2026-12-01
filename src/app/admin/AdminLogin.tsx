@@ -121,7 +121,7 @@ export function AdminLogin() {
                   placeholder="correo@qmspa.cl"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full h-11 pl-10 pr-4 rounded-xl bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-sm text-[#0f172a] dark:text-white focus:outline-none focus:border-[#009fe3] transition-colors"
+                  className="w-full h-11 pl-10 pr-4 rounded-xl bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-base sm:text-sm text-[#0f172a] dark:text-white focus:outline-none focus:border-[#009fe3] transition-colors"
                 />
               </div>
             </div>
@@ -143,7 +143,7 @@ export function AdminLogin() {
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full h-11 pl-10 pr-11 rounded-xl bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-sm text-[#0f172a] dark:text-white focus:outline-none focus:border-[#009fe3] transition-colors"
+                  className="w-full h-11 pl-10 pr-11 rounded-xl bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-base sm:text-sm text-[#0f172a] dark:text-white focus:outline-none focus:border-[#009fe3] transition-colors"
                 />
                 <button
                   type="button"

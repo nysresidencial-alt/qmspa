@@ -358,62 +358,59 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#090d12] text-[#0f172a] dark:text-[#f8fafc] transition-colors">
-      {/* Admin Top Header */}
-      <header className="border-b border-[#e2e8f0] dark:border-[#1e293b] bg-[#f8fafc] dark:bg-[#101620] sticky top-0 z-30 px-4 sm:px-6 py-3.5">
-        <div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 sm:gap-4">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3] px-3.5 py-1.5 rounded-full bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] transition-colors shadow-sm"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Volver a la web</span>
-            </Link>
+      {/* Admin Top Header (Mobile-first 2-row on small screens, single-row on lg+) */}
+      <header className="border-b border-[#e2e8f0] dark:border-[#1e293b] bg-[#f8fafc]/95 dark:bg-[#101620]/95 backdrop-blur-md sticky top-0 z-30 px-3 sm:px-6 py-3">
+        <div className="max-w-[1320px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          {/* Row 1: Brand left + Quick Actions right (mobile) */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 sm:gap-3.5">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3] px-2.5 sm:px-3.5 py-1.5 rounded-full bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] transition-colors shadow-sm"
+                title="Volver al sitio web"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Volver a la web</span>
+              </Link>
 
-            <div className="flex items-center gap-2">
-              <div className="relative h-8 w-24">
-                <Image
-                  src="/logo-qm.png"
-                  alt="QM Logo"
-                  fill
-                  sizes="96px"
-                  className="object-contain object-left"
-                />
+              <div className="flex items-center gap-2">
+                <div className="relative h-7 w-20 sm:h-8 sm:w-24">
+                  <Image
+                    src="/logo-qm.png"
+                    alt="QM Logo"
+                    fill
+                    sizes="96px"
+                    className="object-contain object-left"
+                  />
+                </div>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#e0f2fe] text-[#009fe3] border border-[#009fe3]/30 whitespace-nowrap">
+                  {isSuperAdmin ? "Super Admin" : "Recepción QM"}
+                </span>
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#e0f2fe] text-[#009fe3] border border-[#009fe3]/30">
-                {isSuperAdmin ? "Super Admin" : "Recepción QM"}
-              </span>
+            </div>
+
+            {/* Mobile-only Theme + Logout */}
+            <div className="flex lg:hidden items-center gap-2">
+              <ThemeToggle />
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+                title={`Cerrar sesión (${adminUser.email})`}
+                className="inline-flex items-center justify-center w-9 h-9 rounded-full text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 hover:bg-red-100 transition-colors disabled:opacity-50"
+                aria-label="Cerrar sesión"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
-          {/* Tab Selector & Theme Toggle */}
-          <div className="flex items-center gap-2.5 overflow-x-auto max-w-full">
-            <ThemeToggle />
-
-            <div className="flex items-center gap-1 p-1 rounded-full bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] shadow-sm">
-              <button
-                onClick={() => setActiveTab("showcase")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
-                  activeTab === "showcase"
-                    ? "bg-[#009fe3] text-white shadow-sm"
-                    : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
-                }`}
-              >
-                Antes/Después ({works.length})
-              </button>
-              <button
-                onClick={() => setActiveTab("services")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
-                  activeTab === "services"
-                    ? "bg-[#009fe3] text-white shadow-sm"
-                    : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
-                }`}
-              >
-                Servicios & Precios ({servicesList.length})
-              </button>
+          {/* Row 2 (mobile) / Right group (desktop): Scrollable Tabs + Desktop Actions */}
+          <div className="flex items-center justify-between lg:justify-end gap-2.5">
+            <div className="flex items-center gap-1 p-1 rounded-full bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] shadow-sm overflow-x-auto no-scrollbar w-full lg:w-auto">
               <button
                 onClick={() => setActiveTab("appointments")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
                   activeTab === "appointments"
                     ? "bg-[#009fe3] text-white shadow-sm"
                     : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
@@ -432,10 +429,30 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                   </span>
                 )}
               </button>
+              <button
+                onClick={() => setActiveTab("services")}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
+                  activeTab === "services"
+                    ? "bg-[#009fe3] text-white shadow-sm"
+                    : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                }`}
+              >
+                Servicios ({servicesList.length})
+              </button>
+              <button
+                onClick={() => setActiveTab("showcase")}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
+                  activeTab === "showcase"
+                    ? "bg-[#009fe3] text-white shadow-sm"
+                    : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                }`}
+              >
+                Fotos ({works.length})
+              </button>
               {isSuperAdmin && (
                 <button
                   onClick={() => setActiveTab("team")}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
                     activeTab === "team"
                       ? "bg-[#009fe3] text-white shadow-sm"
                       : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
@@ -447,16 +464,20 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={isLoggingOut}
-              title={`Cerrar sesión (${adminUser.email})`}
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 hover:bg-red-100 dark:hover:bg-red-950/60 transition-colors shrink-0 disabled:opacity-50"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Salir</span>
-            </button>
+            {/* Desktop-only Theme + Logout */}
+            <div className="hidden lg:flex items-center gap-2 shrink-0">
+              <ThemeToggle />
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+                title={`Cerrar sesión (${adminUser.email})`}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 hover:bg-red-100 dark:hover:bg-red-950/60 transition-colors disabled:opacity-50"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Salir</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -1209,8 +1230,100 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                    className="rounded-[22px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] overflow-hidden shadow-sm"
+                    className="space-y-4"
                   >
+                    {/* Mobile Stacked Appointment Cards (Zero horizontal scrolling!) */}
+                    <div className="md:hidden space-y-3">
+                      {filteredAppointments.map((app) => (
+                        <div
+                          key={app.id}
+                          className="rounded-[20px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-4 space-y-3 shadow-sm"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              {app.bookingCode && (
+                                <span className="font-mono font-black text-[11px] text-[#009fe3] bg-[#009fe3]/10 px-2 py-0.5 rounded border border-[#009fe3]/25 inline-block mb-1">
+                                  {app.bookingCode}
+                                </span>
+                              )}
+                              <p className="text-xs font-black text-[#0f172a] dark:text-white">
+                                {new Date(app.date).toLocaleDateString("es-CL", {
+                                  timeZone: "America/Santiago",
+                                })}{" "}
+                                ·{" "}
+                                {new Date(app.date).toLocaleTimeString("es-CL", {
+                                  timeZone: "America/Santiago",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}{" "}
+                                hrs
+                              </p>
+                            </div>
+                            <span className="font-mono font-bold text-xs text-[#009fe3] bg-[#e0f2fe] dark:bg-[#009fe3]/15 px-2 py-0.5 rounded border border-[#009fe3]/30 shrink-0">
+                              {app.plateNumber}
+                            </span>
+                          </div>
+
+                          <div className="space-y-1 text-xs">
+                            <p className="font-bold text-[#0f172a] dark:text-white">
+                              {app.service?.name || "Servicio taller"}
+                            </p>
+                            <p className="text-[#009fe3] font-semibold">
+                              {formatCLP(app.estimatedPrice ?? app.service?.priceFrom)} ·{" "}
+                              {app.estimatedDuration || app.service?.durationLabel || "60 min"}
+                            </p>
+                            <p className="text-[#475569] dark:text-[#94a3b8]">
+                              <strong className="text-[#0f172a] dark:text-white">
+                                {app.clientName}
+                              </strong>{" "}
+                              · {app.clientPhone}
+                            </p>
+                            <p className="text-[#64748b] dark:text-[#94a3b8]">
+                              {app.brandModel || "-"} {app.year ? `(${app.year})` : ""}
+                            </p>
+                          </div>
+
+                          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                            <select
+                              value={app.status}
+                              onChange={(e) => handleStatusChange(app.id, e.target.value)}
+                              className="h-9 bg-slate-50 dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-xs font-bold rounded-xl px-3 text-[#0f172a] dark:text-white focus:outline-none focus:border-[#009fe3]"
+                            >
+                              <option value="PENDING">Pendiente</option>
+                              <option value="CONFIRMED">Confirmada</option>
+                              <option value="COMPLETED">Completada</option>
+                              <option value="CANCELLED">Cancelada</option>
+                            </select>
+
+                            <div className="flex items-center gap-1.5">
+                              <a
+                                href={`https://wa.me/${app.clientPhone.replace(/\D/g, "")}?text=Hola%20${encodeURIComponent(
+                                  app.clientName
+                                )},%20te%20escribimos%20de%20Quality%20Maule%20SpA%20respecto%20a%20tu%20reserva%20${encodeURIComponent(
+                                  app.bookingCode || ""
+                                )}.`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6]"
+                              >
+                                <Phone className="w-3.5 h-3.5" />
+                                <span>WhatsApp</span>
+                              </a>
+                              <button
+                                onClick={() => handleDeleteAppointment(app.id)}
+                                className="p-2 rounded-xl text-slate-400 hover:text-red-500 bg-slate-50 dark:bg-slate-800/60"
+                                title="Eliminar cita"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Desktop Appointments Table */}
+                    <div className="hidden md:block rounded-[22px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] overflow-hidden shadow-sm">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#f8fafc] dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8] uppercase font-bold tracking-wider border-b border-[#e2e8f0] dark:border-[#1e293b]">
@@ -1327,6 +1440,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                     </tbody>
                   </table>
                 </div>
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -1428,11 +1542,54 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
               </div>
             </form>
 
-            {/* Staff List */}
+            {/* Staff List (Mobile Cards + Desktop Table) */}
             {isLoadingTeam ? (
               <AdminAppointmentsSkeleton />
             ) : (
-              <div className="rounded-[22px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] overflow-hidden shadow-sm">
+              <>
+                <div className="md:hidden space-y-3">
+                  {teamUsers.map((u) => (
+                    <div
+                      key={u.id}
+                      className="rounded-[18px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-4 flex items-center justify-between gap-3 shadow-sm"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-black text-[#0f172a] dark:text-white truncate">
+                            {u.name}
+                          </span>
+                          <span
+                            className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full shrink-0 ${
+                              u.role === "super_admin"
+                                ? "bg-[#009fe3] text-white"
+                                : "bg-slate-100 dark:bg-slate-800 text-[#334155] dark:text-slate-300"
+                            }`}
+                          >
+                            {u.role}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#64748b] dark:text-[#94a3b8] truncate">
+                          {u.email}
+                        </p>
+                      </div>
+                      {u.id === adminUser.id ? (
+                        <span className="text-[11px] font-semibold text-slate-400 shrink-0">
+                          Tú
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => handleDeleteTeamUser(u.id, u.email)}
+                          className="p-2 rounded-xl text-slate-400 hover:text-red-500 bg-slate-50 dark:bg-slate-800/60 shrink-0"
+                          title="Revocar acceso"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="hidden md:block rounded-[22px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] overflow-hidden shadow-sm">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#f8fafc] dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8] uppercase font-bold tracking-wider border-b border-[#e2e8f0] dark:border-[#1e293b]">
@@ -1492,6 +1649,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                   </table>
                 </div>
               </div>
+              </>
             )}
           </div>
         )}

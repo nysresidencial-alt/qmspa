@@ -227,7 +227,7 @@ export function ReviewsSection() {
           </div>
 
           {/* Google Official Rating Banner */}
-          <div className="rounded-[22px] bg-white dark:bg-[#121720] border-2 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center gap-5 shrink-0">
+          <div className="w-full lg:w-auto rounded-[22px] bg-white dark:bg-[#121720] border-2 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 sm:gap-5 shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-white shadow-md border border-slate-200 flex items-center justify-center shrink-0">
                 <svg className="w-7 h-7" viewBox="0 0 24 24">
@@ -297,7 +297,7 @@ export function ReviewsSection() {
             return (
               <article
                 key={`${rev.id}-${index}`}
-                className="w-[340px] sm:w-[400px] h-[255px] shrink-0 rounded-[22px] bg-white dark:bg-[#121720] border-2 border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#009fe3] dark:hover:border-[#009fe3] transition-all select-none group cursor-pointer"
+                className="w-[290px] sm:w-[390px] h-[250px] sm:h-[260px] shrink-0 rounded-[22px] bg-white dark:bg-[#121720] border-2 border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#009fe3] dark:hover:border-[#009fe3] transition-all select-none group cursor-pointer"
               >
                 <div>
                   {/* Card Header: Author info & Google badge */}

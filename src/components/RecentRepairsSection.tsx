@@ -447,7 +447,7 @@ export function RecentRepairsSection() {
 
         {/* Tab Pills */}
         <ScrollReveal delay={0.1}>
-          <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-white dark:bg-[#101620] border border-slate-200 dark:border-[#1e293b] w-fit mb-12 overflow-x-auto max-w-full shadow-sm">
+          <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-white dark:bg-[#101620] border border-slate-200 dark:border-[#1e293b] w-full sm:w-fit mb-10 sm:mb-12 overflow-x-auto no-scrollbar max-w-full shadow-sm">
             {[
               { id: "all", label: "Todos" },
               { id: "mechanics", label: "🔧 Mecánica & Scanner" },

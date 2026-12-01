@@ -46,7 +46,7 @@ export function Hero() {
             </motion.div>
 
             {/* Giant Title with guaranteed high contrast */}
-            <h1 className="text-5xl sm:text-7xl lg:text-[88px] font-black tracking-[-0.04em] leading-[0.94] mb-6">
+            <h1 className="text-[42px] sm:text-7xl lg:text-[88px] font-black tracking-[-0.04em] leading-[0.95] mb-5 sm:mb-6">
               <span className="block overflow-hidden">
                 <motion.span
                   initial={{ y: "105%" }}
@@ -111,7 +111,7 @@ export function Hero() {
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.44, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-wrap items-center gap-4"
+              className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4"
             >
               <a
                 href="#booking"
@@ -173,7 +173,7 @@ export function Hero() {
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8 w-full relative z-10 pt-8 sm:pt-12 border-t border-slate-200 dark:border-slate-800">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           {/* Process Beats Sequence */}
-          <div className="flex items-center gap-2 sm:gap-6 overflow-x-auto pb-2 sm:pb-0">
+          <div className="flex items-center gap-2 sm:gap-6 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
             <span className="text-[10px] font-black tracking-widest uppercase text-[#94a3b8] mr-2 hidden md:inline">
               PROCESO:
             </span>

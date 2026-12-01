@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Check,
@@ -252,6 +252,7 @@ export function BookingSection() {
   const [daySlots, setDaySlots] = useState<{ time: string; available: boolean }[]>([]);
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [selectedTime, setSelectedTime] = useState<string>("");
+  const dayViewRef = useRef<HTMLDivElement>(null);
 
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
@@ -348,6 +349,13 @@ export function BookingSection() {
     setSelectedTime("");
     setSubmitError(null);
     setIsLoadingSlots(true);
+
+    // On mobile/tablet, smoothly bring the Day View panel into focus
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setTimeout(() => {
+        dayViewRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 100);
+    }
 
     const res = await getDaySlots(iso, currentDivisionGroup);
     setDaySlots(res.slots);
@@ -537,7 +545,7 @@ export function BookingSection() {
 
         {/* Wizard Container */}
         <ScrollReveal delay={0.12} scale={0.985}>
-          <div className="rounded-[26px] bg-white dark:bg-[#101620] border border-slate-200 dark:border-[#1e293b] p-5 sm:p-10 lg:p-12 shadow-xl shadow-slate-900/5 overflow-hidden">
+          <div className="rounded-[22px] sm:rounded-[26px] bg-white dark:bg-[#101620] border border-slate-200 dark:border-[#1e293b] p-4 sm:p-10 lg:p-12 shadow-xl shadow-slate-900/5 overflow-hidden">
             {/* Animated 3-Step Header Progress */}
             {!confirmedBooking && (
               <div className="mb-10">
@@ -635,7 +643,7 @@ export function BookingSection() {
                   </div>
 
                   {/* 4-Category Animated Pill Bar */}
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 p-2 rounded-2xl bg-slate-100/90 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 p-1.5 sm:p-2 rounded-2xl bg-slate-100/90 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800">
                     {BOOKING_CATEGORIES.map((cat) => {
                       const isActive = activeCategory === cat.key;
                       const Icon = CATEGORY_ICONS[cat.key];
@@ -644,7 +652,7 @@ export function BookingSection() {
                           key={cat.key}
                           type="button"
                           onClick={() => handleCategoryChange(cat.key)}
-                          className={`relative px-4 py-3.5 rounded-xl text-xs sm:text-sm font-black tracking-wide transition-colors flex items-center justify-center gap-2 ${
+                          className={`relative px-2.5 sm:px-4 py-3 sm:py-3.5 rounded-xl text-[12px] sm:text-sm font-black tracking-wide transition-colors flex items-center justify-center gap-1.5 sm:gap-2 ${
                             isActive
                               ? "text-white"
                               : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
@@ -1170,7 +1178,7 @@ export function BookingSection() {
                   {/* Top Grid: Month Calendar (7 cols) + Animated Day View (5 cols) */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     {/* Interactive Month Calendar */}
-                    <div className="lg:col-span-7 rounded-[22px] bg-slate-50/80 dark:bg-[#161e2c]/70 border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
+                    <div className="lg:col-span-7 rounded-[20px] sm:rounded-[22px] bg-slate-50/80 dark:bg-[#161e2c]/70 border border-slate-200 dark:border-slate-800 p-3.5 sm:p-6">
                       {/* Month Header */}
                       <div className="flex items-center justify-between mb-5">
                         <div>
@@ -1223,7 +1231,7 @@ export function BookingSection() {
                           animate={{ opacity: 1, x: 0 }}
                           exit={{ opacity: 0, x: monthDir * -20 }}
                           transition={{ duration: 0.22 }}
-                          className="grid grid-cols-7 gap-1.5"
+                          className="grid grid-cols-7 gap-1 sm:gap-1.5"
                         >
                           {calendarCells.map((cell, idx) => {
                             if (!cell.day || !cell.iso) {
@@ -1246,7 +1254,7 @@ export function BookingSection() {
                                 whileHover={!isDisabled ? { scale: 1.06 } : undefined}
                                 whileTap={!isDisabled ? { scale: 0.95 } : undefined}
                                 onClick={() => handleSelectDay(cell.iso!)}
-                                className={`relative aspect-square rounded-2xl flex flex-col items-center justify-center text-xs sm:text-sm font-bold border transition-all ${
+                                className={`relative aspect-square min-h-[42px] rounded-xl sm:rounded-2xl flex flex-col items-center justify-center text-xs sm:text-sm font-bold border transition-all ${
                                   isSelected
                                     ? "bg-[#009fe3] border-[#009fe3] text-white shadow-lg shadow-[#009fe3]/35"
                                     : isDisabled
@@ -1305,7 +1313,10 @@ export function BookingSection() {
                     </div>
 
                     {/* Animated Day View Panel (Opens when a day is selected) */}
-                    <div className="lg:col-span-5 rounded-[22px] bg-white dark:bg-[#161e2c]/70 border-2 border-slate-200 dark:border-slate-800 p-5 sm:p-6 min-h-[360px] flex flex-col justify-between">
+                    <div
+                      ref={dayViewRef}
+                      className="lg:col-span-5 rounded-[20px] sm:rounded-[22px] bg-white dark:bg-[#161e2c]/70 border-2 border-slate-200 dark:border-slate-800 p-4 sm:p-6 min-h-[280px] sm:min-h-[360px] flex flex-col justify-between scroll-mt-24"
+                    >
                       <AnimatePresence mode="wait">
                         {!selectedDate ? (
                           <motion.div
@@ -1654,14 +1665,14 @@ export function BookingSection() {
                   </div>
 
                   {/* Post-Booking Actions */}
-                  <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-3 pt-2">
                     <a
                       href={`https://wa.me/56963936698?text=${encodeURIComponent(
                         `Hola Quality Maule! Acabo de agendar una hora en la web.\n• Código: ${confirmedBooking.bookingCode}\n• Servicio: ${confirmedBooking.serviceName}\n• Fecha: ${confirmedBooking.dateIso} a las ${confirmedBooking.timeSlot} hrs\n• Vehículo: ${confirmedBooking.brandModel} (${confirmedBooking.plateNumber})\n• Cliente: ${confirmedBooking.clientName}`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-11 px-6 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] shadow-lg shadow-[#009fe3]/25 transition-all inline-flex items-center gap-2"
+                      className="h-11 px-6 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] shadow-lg shadow-[#009fe3]/25 transition-all inline-flex items-center justify-center gap-2"
                     >
                       <MessageCircle className="w-4 h-4" />
                       <span>Enviar por WhatsApp al taller</span>
@@ -1671,7 +1682,7 @@ export function BookingSection() {
                       href={buildGoogleCalendarUrl(confirmedBooking)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-11 px-6 rounded-full text-xs font-bold text-[#0f172a] dark:text-white bg-white dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 hover:border-[#009fe3] transition-all inline-flex items-center gap-2"
+                      className="h-11 px-6 rounded-full text-xs font-bold text-[#0f172a] dark:text-white bg-white dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 hover:border-[#009fe3] transition-all inline-flex items-center justify-center gap-2"
                     >
                       <CalendarPlus className="w-4 h-4 text-[#009fe3]" />
                       <span>Guardar en Google Calendar</span>

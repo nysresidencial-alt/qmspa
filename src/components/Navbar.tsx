@@ -99,13 +99,14 @@ export function Navbar() {
 
       {/* Fullscreen Mobile Drawer */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-50 bg-white dark:bg-[#090d12] flex flex-col justify-between p-6 sm:p-10 md:hidden animate-in fade-in duration-200">
-          <div className="flex items-center justify-between pb-6 border-b border-[#e2e8f0] dark:border-[#1e293b]">
+        <div className="fixed inset-0 z-50 bg-white dark:bg-[#090d12] flex flex-col justify-between p-5 sm:p-10 md:hidden animate-in fade-in duration-200 overflow-y-auto">
+          <div className="flex items-center justify-between pb-5 border-b border-[#e2e8f0] dark:border-[#1e293b] shrink-0">
             <div className="relative h-10 w-32">
               <Image
                 src="/logo-qm.png"
                 alt="QM SpA Logo"
                 fill
+                sizes="128px"
                 className="object-contain object-left"
               />
             </div>
@@ -114,17 +115,18 @@ export function Navbar() {
               <button
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="p-2 rounded-lg text-[#475569] dark:text-[#8c8c93] hover:text-[#009fe3] bg-[#f1f5f9] dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b]"
+                aria-label="Cerrar menú"
               >
                 <X className="h-6 w-6" />
               </button>
             </div>
           </div>
 
-          <div className="flex flex-col space-y-7 py-8">
+          <div className="flex flex-col space-y-5 py-6">
             <a
               href="#services"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-baseline gap-3 text-3xl font-extrabold text-[#0f172a] dark:text-white hover:text-[#009fe3] transition-colors"
+              className="flex items-baseline gap-3 text-2xl sm:text-3xl font-extrabold text-[#0f172a] dark:text-white hover:text-[#009fe3] transition-colors"
             >
               <span className="text-xs font-bold tracking-widest text-[#009fe3]">02</span>
               <span>Servicios</span>
@@ -132,7 +134,7 @@ export function Navbar() {
             <a
               href="#cases"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-baseline gap-3 text-3xl font-extrabold text-[#0f172a] dark:text-white hover:text-[#009fe3] transition-colors"
+              className="flex items-baseline gap-3 text-2xl sm:text-3xl font-extrabold text-[#0f172a] dark:text-white hover:text-[#009fe3] transition-colors"
             >
               <span className="text-xs font-bold tracking-widest text-[#009fe3]">03</span>
               <span>Trabajos</span>
@@ -140,7 +142,7 @@ export function Navbar() {
             <a
               href="#reviews"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-baseline gap-3 text-3xl font-extrabold text-[#0f172a] dark:text-white hover:text-[#009fe3] transition-colors"
+              className="flex items-baseline gap-3 text-2xl sm:text-3xl font-extrabold text-[#0f172a] dark:text-white hover:text-[#009fe3] transition-colors"
             >
               <span className="text-xs font-bold tracking-widest text-[#009fe3]">04</span>
               <span>Opiniones Google</span>
@@ -148,7 +150,7 @@ export function Navbar() {
             <a
               href="#booking"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-baseline gap-3 text-3xl font-extrabold text-[#0f172a] dark:text-white hover:text-[#009fe3] transition-colors"
+              className="flex items-baseline gap-3 text-2xl sm:text-3xl font-extrabold text-[#0f172a] dark:text-white hover:text-[#009fe3] transition-colors"
             >
               <span className="text-xs font-bold tracking-widest text-[#009fe3]">05</span>
               <span>Cita</span>
@@ -156,7 +158,7 @@ export function Navbar() {
             <a
               href="#visit"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-baseline gap-3 text-3xl font-extrabold text-[#0f172a] dark:text-white hover:text-[#009fe3] transition-colors"
+              className="flex items-baseline gap-3 text-2xl sm:text-3xl font-extrabold text-[#0f172a] dark:text-white hover:text-[#009fe3] transition-colors"
             >
               <span className="text-xs font-bold tracking-widest text-[#009fe3]">06</span>
               <span>Visítanos</span>

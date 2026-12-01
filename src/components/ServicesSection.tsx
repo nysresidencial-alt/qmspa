@@ -128,12 +128,12 @@ export function ServicesSection() {
 
         {/* Master Division Selector (Dual-Pillar Segmented Control) */}
         <ScrollReveal delay={0.1}>
-          <div className="flex flex-col sm:flex-row items-center justify-start gap-3 mb-10">
-          <div className="inline-flex p-1.5 rounded-2xl bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 shadow-inner">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-start gap-3 mb-8 sm:mb-10">
+          <div className="grid grid-cols-1 sm:inline-flex p-1.5 rounded-2xl bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 shadow-inner w-full sm:w-auto gap-1 sm:gap-0">
             {/* Tab 1: Mecánica */}
             <button
               onClick={() => handleDivisionChange("mecanica")}
-              className={`relative px-5 sm:px-7 py-3 rounded-xl text-xs sm:text-sm font-black tracking-wide uppercase transition-all flex items-center gap-2.5 ${
+              className={`relative px-4 sm:px-7 py-3 rounded-xl text-xs sm:text-sm font-black tracking-wide uppercase transition-all flex items-center justify-center gap-2 ${
                 activeDivision === "mecanica"
                   ? "text-white shadow-lg"
                   : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
@@ -146,14 +146,14 @@ export function ServicesSection() {
                   transition={{ type: "spring", stiffness: 400, damping: 30 }}
                 />
               )}
-              <Wrench className="w-4 h-4 relative z-10" />
+              <Wrench className="w-4 h-4 relative z-10 shrink-0" />
               <span className="relative z-10">Mecánica & Mantenimiento</span>
             </button>
 
             {/* Tab 2: Desabolladura & Pintura */}
             <button
               onClick={() => handleDivisionChange("carroceria")}
-              className={`relative px-5 sm:px-7 py-3 rounded-xl text-xs sm:text-sm font-black tracking-wide uppercase transition-all flex items-center gap-2.5 ${
+              className={`relative px-4 sm:px-7 py-3 rounded-xl text-xs sm:text-sm font-black tracking-wide uppercase transition-all flex items-center justify-center gap-2 ${
                 activeDivision === "carroceria"
                   ? "text-white shadow-lg"
                   : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
@@ -166,7 +166,7 @@ export function ServicesSection() {
                   transition={{ type: "spring", stiffness: 400, damping: 30 }}
                 />
               )}
-              <Flame className="w-4 h-4 relative z-10" />
+              <Flame className="w-4 h-4 relative z-10 shrink-0" />
               <span className="relative z-10">Desabolladura & Pintura al Horno</span>
             </button>
           </div>
@@ -201,10 +201,10 @@ export function ServicesSection() {
                 <article
                   key={svc.id}
                   onClick={() => setOpenCardId(svc.id)}
-                  className={`relative rounded-[24px] overflow-hidden cursor-pointer select-none transition-all duration-700 ease-in-out flex flex-col justify-between p-6 sm:p-8 shadow-md ${
+                  className={`relative rounded-[22px] sm:rounded-[24px] overflow-hidden cursor-pointer select-none transition-all duration-700 ease-in-out flex flex-col justify-between p-5 sm:p-8 shadow-md ${
                     isOpen
-                      ? "md:flex-[3.5] h-[500px] md:h-full ring-2 ring-[#009fe3] shadow-xl shadow-[#009fe3]/20"
-                      : "md:flex-1 h-[120px] md:h-full opacity-90 hover:opacity-100 border border-slate-200 dark:border-[#1e293b]"
+                      ? "md:flex-[3.5] min-h-[420px] h-auto md:h-full ring-2 ring-[#009fe3] shadow-xl shadow-[#009fe3]/20"
+                      : "md:flex-1 min-h-[104px] md:h-full opacity-90 hover:opacity-100 border border-slate-200 dark:border-[#1e293b]"
                   }`}
                   style={{
                     backgroundImage: `linear-gradient(to bottom, rgba(15, 23, 42, 0.35) 0%, rgba(15, 23, 42, 0.94) 100%), url('${svc.image}')`,
@@ -237,8 +237,8 @@ export function ServicesSection() {
                   </div>
 
                   {/* Bottom Body Content */}
-                  <div className="relative z-10">
-                    <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight drop-shadow-md">
+                  <div className="relative z-10 mt-6 md:mt-0">
+                    <h3 className="text-xl sm:text-3xl font-black text-white tracking-tight drop-shadow-md">
                       {svc.title}
                     </h3>
 
