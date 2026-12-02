@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { ensureDefaultServices } from "./booking";
 import { requireAdminSession } from "@/lib/adminAuth";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import type { ServiceCategory } from "@prisma/client";
 
 // Public read-only: used by RecentRepairsSection on homepage & Admin
@@ -54,12 +55,37 @@ export async function createShowcaseWork(formData: {
   }
 }
 
+function extractStoragePath(url: string): string | null {
+  const marker = "/storage/v1/object/public/showcase-works/";
+  const idx = url.indexOf(marker);
+  if (idx === -1) return null;
+  return decodeURIComponent(url.slice(idx + marker.length));
+}
+
 export async function deleteShowcaseWork(id: string) {
   try {
     await requireAdminSession();
+    const existing = await prisma.showcaseWork.findUnique({ where: { id } });
     await prisma.showcaseWork.delete({
       where: { id },
     });
+
+    // Clean up files in Supabase Storage if they belong to our showcase-works bucket
+    if (existing) {
+      const paths = [
+        extractStoragePath(existing.beforeImage),
+        extractStoragePath(existing.afterImage),
+      ].filter((p): p is string => Boolean(p));
+
+      if (paths.length > 0) {
+        try {
+          const admin = createSupabaseAdminClient();
+          await admin.storage.from("showcase-works").remove(paths);
+        } catch (storageErr) {
+          console.error("Non-fatal error removing storage images:", storageErr);
+        }
+      }
+    }
 
     revalidatePath("/admin");
     revalidatePath("/");

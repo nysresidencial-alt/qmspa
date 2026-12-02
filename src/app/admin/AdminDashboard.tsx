@@ -26,7 +26,15 @@ import {
   LogOut,
   Users,
   ShieldCheck,
+  Upload,
+  Loader2,
+  Sparkles,
 } from "lucide-react";
+import {
+  optimizeImageFile,
+  formatBytes,
+  type OptimizedImageResult,
+} from "@/lib/imageOptimizer";
 import {
   logoutAdminAction,
   listTeamUsersAction,
@@ -78,15 +86,22 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   const [works, setWorks] = useState<any[]>([]);
   const [isLoadingWorks, setIsLoadingWorks] = useState(true);
 
-  // New Case Form
+  // New Case Form (Device Upload + Auto WebP Optimization)
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("bodywork");
   const [vehicle, setVehicle] = useState("");
   const [repairTime, setRepairTime] = useState("3 días hábiles");
-  const [beforeImage, setBeforeImage] = useState("");
-  const [afterImage, setAfterImage] = useState("");
+  const [beforeOptimized, setBeforeOptimized] = useState<OptimizedImageResult | null>(null);
+  const [afterOptimized, setAfterOptimized] = useState<OptimizedImageResult | null>(null);
+  const [isOptimizingBefore, setIsOptimizingBefore] = useState(false);
+  const [isOptimizingAfter, setIsOptimizingAfter] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+
+  const beforePreview = beforeOptimized?.previewUrl || "";
+  const afterPreview = afterOptimized?.previewUrl || "";
 
   // Preview slider position & auto-preview
   const [previewSlider, setPreviewSlider] = useState(50);
@@ -131,7 +146,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   >("ALL");
 
   useEffect(() => {
-    if (!autoPreview || (!beforeImage && !afterImage)) return;
+    if (!autoPreview || (!beforePreview && !afterPreview)) return;
     let rafId = 0;
     const start = performance.now();
     const tick = (now: number) => {
@@ -148,7 +163,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [autoPreview, beforeImage, afterImage]);
+  }, [autoPreview, beforePreview, afterPreview]);
 
   const loadData = async () => {
     setIsLoadingWorks(true);
@@ -182,35 +197,101 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
     loadData();
   }, []);
 
-  // --- Showcase handlers ---
+  // --- Showcase handlers (Client WebP optimization + Supabase Storage upload) ---
+  const handlePickImage = async (kind: "before" | "after", file: File | null | undefined) => {
+    if (!file) return;
+    setUploadError(null);
+
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Por favor selecciona un archivo de imagen válido (JPG, PNG, HEIC/WebP).");
+      return;
+    }
+
+    if (kind === "before") setIsOptimizingBefore(true);
+    else setIsOptimizingAfter(true);
+
+    try {
+      const optimized = await optimizeImageFile(file, 1400, 0.82);
+      if (kind === "before") {
+        if (beforeOptimized?.previewUrl) URL.revokeObjectURL(beforeOptimized.previewUrl);
+        setBeforeOptimized(optimized);
+      } else {
+        if (afterOptimized?.previewUrl) URL.revokeObjectURL(afterOptimized.previewUrl);
+        setAfterOptimized(optimized);
+      }
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "No se pudo procesar la imagen seleccionada."
+      );
+    } finally {
+      if (kind === "before") setIsOptimizingBefore(false);
+      else setIsOptimizingAfter(false);
+    }
+  };
+
+  const uploadOptimizedFile = async (file: File, kind: "before" | "after"): Promise<string> => {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("kind", kind);
+
+    const res = await fetch("/api/admin/upload", {
+      method: "POST",
+      body: fd,
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success || !json.url) {
+      throw new Error(json.error || `Error subiendo foto ${kind}`);
+    }
+    return json.url as string;
+  };
+
   const handleCreateWork = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!beforeImage || !afterImage || !title || !vehicle) {
-      alert("Por favor completa los campos obligatorios y añade las imágenes de antes y después.");
+    setUploadError(null);
+
+    if (!beforeOptimized || !afterOptimized || !title.trim() || !vehicle.trim()) {
+      setUploadError(
+        "Completa título, vehículo y selecciona las fotos de Antes y Después desde tu dispositivo."
+      );
       return;
     }
 
     setIsSaving(true);
-    const res = await createShowcaseWork({
-      title,
-      category,
-      vehicle,
-      repairTime,
-      beforeImage,
-      afterImage,
-      description,
-    });
+    try {
+      setUploadStatus("Subiendo fotos optimizadas a Supabase Storage...");
+      const [beforeUrl, afterUrl] = await Promise.all([
+        uploadOptimizedFile(beforeOptimized.file, "before"),
+        uploadOptimizedFile(afterOptimized.file, "after"),
+      ]);
 
-    setIsSaving(false);
-    if (res.success) {
-      setTitle("");
-      setVehicle("");
-      setBeforeImage("");
-      setAfterImage("");
-      setDescription("");
-      loadData();
-    } else {
-      alert("Error al guardar: " + res.error);
+      setUploadStatus("Guardando reparación en base de datos...");
+      const res = await createShowcaseWork({
+        title: title.trim(),
+        category,
+        vehicle: vehicle.trim(),
+        repairTime,
+        beforeImage: beforeUrl,
+        afterImage: afterUrl,
+        description,
+      });
+
+      if (res.success) {
+        if (beforeOptimized.previewUrl) URL.revokeObjectURL(beforeOptimized.previewUrl);
+        if (afterOptimized.previewUrl) URL.revokeObjectURL(afterOptimized.previewUrl);
+        setTitle("");
+        setVehicle("");
+        setBeforeOptimized(null);
+        setAfterOptimized(null);
+        setDescription("");
+        loadData();
+      } else {
+        setUploadError(res.error || "Error al guardar la reparación.");
+      }
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Error subiendo las imágenes.");
+    } finally {
+      setUploadStatus(null);
+      setIsSaving(false);
     }
   };
 
@@ -572,35 +653,181 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                   </div>
                 </div>
 
-                {/* Photo URLs */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                      Foto &quot;Antes&quot; (URL) *
-                    </label>
-                    <input
-                      type="url"
-                      required
-                      placeholder="https://... enlace a foto de daño"
-                      value={beforeImage}
-                      onChange={(e) => setBeforeImage(e.target.value)}
-                      className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
-                    />
+                {/* Device Image Uploaders with Automatic WebP Optimization */}
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8]">
+                      Fotos desde tu dispositivo *
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#009fe3] bg-[#009fe3]/10 px-2.5 py-0.5 rounded-full">
+                      <Sparkles className="w-3 h-3" />
+                      <span>Compresión automática WebP</span>
+                    </span>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                      Foto &quot;Después&quot; (URL) *
-                    </label>
-                    <input
-                      type="url"
-                      required
-                      placeholder="https://... enlace a foto terminada"
-                      value={afterImage}
-                      onChange={(e) => setAfterImage(e.target.value)}
-                      className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Dropzone ANTES */}
+                    <div
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        handlePickImage("before", e.dataTransfer.files?.[0]);
+                      }}
+                      className="relative rounded-[16px] border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#009fe3] bg-white dark:bg-[#161e2c] transition-colors overflow-hidden"
+                    >
+                      <label className="block cursor-pointer p-4">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          onChange={(e) => {
+                            handlePickImage("before", e.target.files?.[0]);
+                            e.target.value = "";
+                          }}
+                        />
+
+                        {isOptimizingBefore ? (
+                          <div className="h-36 flex flex-col items-center justify-center gap-2 text-xs font-bold text-[#009fe3]">
+                            <Loader2 className="w-6 h-6 animate-spin" />
+                            <span>Optimizando foto Antes...</span>
+                          </div>
+                        ) : beforeOptimized ? (
+                          <div className="space-y-2.5">
+                            <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-900">
+                              <img
+                                src={beforeOptimized.previewUrl}
+                                alt="Preview Antes"
+                                className="w-full h-full object-cover"
+                              />
+                              <span className="absolute top-2 left-2 text-[10px] font-black px-2 py-0.5 rounded bg-[#2d3139] text-white">
+                                ANTES
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                                {formatBytes(beforeOptimized.originalSize)} →{" "}
+                                {formatBytes(beforeOptimized.optimizedSize)} (
+                                {beforeOptimized.format.toUpperCase()})
+                              </span>
+                              <span className="text-[#009fe3] font-bold underline">Cambiar</span>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="h-36 flex flex-col items-center justify-center text-center gap-2">
+                            <div className="w-11 h-11 rounded-2xl bg-[#2d3139] text-white flex items-center justify-center shadow-sm">
+                              <Upload className="w-5 h-5" />
+                            </div>
+                            <div>
+                              <p className="text-xs font-black text-[#0f172a] dark:text-white">
+                                Subir Foto &quot;ANTES&quot;
+                              </p>
+                              <p className="text-[11px] text-[#64748b] dark:text-[#94a3b8]">
+                                Toca para elegir o arrastra aquí
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </label>
+
+                      {beforeOptimized && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            URL.revokeObjectURL(beforeOptimized.previewUrl);
+                            setBeforeOptimized(null);
+                          }}
+                          className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-red-500 transition-colors"
+                          title="Quitar foto Antes"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Dropzone DESPUÉS */}
+                    <div
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        handlePickImage("after", e.dataTransfer.files?.[0]);
+                      }}
+                      className="relative rounded-[16px] border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#009fe3] bg-white dark:bg-[#161e2c] transition-colors overflow-hidden"
+                    >
+                      <label className="block cursor-pointer p-4">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          onChange={(e) => {
+                            handlePickImage("after", e.target.files?.[0]);
+                            e.target.value = "";
+                          }}
+                        />
+
+                        {isOptimizingAfter ? (
+                          <div className="h-36 flex flex-col items-center justify-center gap-2 text-xs font-bold text-[#009fe3]">
+                            <Loader2 className="w-6 h-6 animate-spin" />
+                            <span>Optimizando foto Después...</span>
+                          </div>
+                        ) : afterOptimized ? (
+                          <div className="space-y-2.5">
+                            <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-900">
+                              <img
+                                src={afterOptimized.previewUrl}
+                                alt="Preview Después"
+                                className="w-full h-full object-cover"
+                              />
+                              <span className="absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded bg-[#009fe3] text-white">
+                                DESPUÉS
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                                {formatBytes(afterOptimized.originalSize)} →{" "}
+                                {formatBytes(afterOptimized.optimizedSize)} (
+                                {afterOptimized.format.toUpperCase()})
+                              </span>
+                              <span className="text-[#009fe3] font-bold underline">Cambiar</span>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="h-36 flex flex-col items-center justify-center text-center gap-2">
+                            <div className="w-11 h-11 rounded-2xl bg-[#009fe3] text-white flex items-center justify-center shadow-sm">
+                              <Upload className="w-5 h-5" />
+                            </div>
+                            <div>
+                              <p className="text-xs font-black text-[#0f172a] dark:text-white">
+                                Subir Foto &quot;DESPUÉS&quot;
+                              </p>
+                              <p className="text-[11px] text-[#64748b] dark:text-[#94a3b8]">
+                                Toca para elegir o arrastra aquí
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </label>
+
+                      {afterOptimized && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            URL.revokeObjectURL(afterOptimized.previewUrl);
+                            setAfterOptimized(null);
+                          }}
+                          className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-red-500 transition-colors"
+                          title="Quitar foto Después"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
+
+                  {uploadError && (
+                    <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-semibold">
+                      {uploadError}
+                    </div>
+                  )}
                 </div>
 
                 {/* Description */}
@@ -613,16 +840,23 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                     placeholder="Ej: Tracción en cancha de estiraje, aplicación de fondo epóxico y 2 capas de barniz secado en cabina a 60°C..."
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
+                    className="w-full px-3.5 py-2 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-base sm:text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  disabled={isSaving}
-                  className="w-full h-11 rounded-full font-bold text-xs uppercase tracking-wider text-white bg-[#009fe3] hover:bg-[#0088c6] shadow-md shadow-[#009fe3]/25 transition-all disabled:opacity-50"
+                  disabled={isSaving || isOptimizingBefore || isOptimizingAfter}
+                  className="w-full h-12 rounded-full font-bold text-xs uppercase tracking-wider text-white bg-[#009fe3] hover:bg-[#0088c6] shadow-md shadow-[#009fe3]/25 transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2"
                 >
-                  {isSaving ? "Guardando en Supabase..." : "Publicar caso en la web"}
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>{uploadStatus || "Guardando..."}</span>
+                    </>
+                  ) : (
+                    <span>Publicar caso en la web</span>
+                  )}
                 </button>
               </form>
 
@@ -647,26 +881,26 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
 
                 {/* Simulated Before/After Slider (ANTES left, DESPUÉS right) */}
                 <div className="relative w-full aspect-[4/3] rounded-[18px] overflow-hidden bg-slate-200 dark:bg-[#101012] border border-[#e2e8f0] dark:border-[#2a2a2e] select-none">
-                  {beforeImage ? (
+                  {beforePreview ? (
                     <img
-                      src={beforeImage}
+                      src={beforePreview}
                       alt="Antes"
                       className="absolute inset-0 w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-[#94a3b8] text-xs">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-[#94a3b8] text-xs px-4 text-center">
                       <ImageIcon className="w-8 h-8 mb-2" />
-                      <span>Ingresa la URL de la foto Antes</span>
+                      <span>Selecciona las fotos Antes y Después para ver la animación en vivo</span>
                     </div>
                   )}
 
-                  {afterImage && (
+                  {afterPreview && (
                     <div
                       className="absolute inset-0 w-full h-full overflow-hidden"
                       style={{ clipPath: `inset(0 0 0 ${previewSlider}%)` }}
                     >
                       <img
-                        src={afterImage}
+                        src={afterPreview}
                         alt="Después"
                         className="absolute inset-0 w-full h-full object-cover"
                       />
