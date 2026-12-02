@@ -82,3 +82,14 @@ model ShowcaseWork {
   featured    Boolean  @default(true)
   createdAt   DateTime @default(now())
 }
+
+model ShowcaseCard {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  division  String
+  num       String
+  title     String
+  imageUrl  String
+  sortOrder Int      @default(0)
+  updatedAt DateTime @updatedAt
+}

@@ -57,6 +57,7 @@ import {
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminWorksSkeleton, AdminAppointmentsSkeleton } from "@/components/Skeletons";
 import { AdminAppointmentsCalendar } from "./AdminAppointmentsCalendar";
+import { AdminSectionPhotosManager } from "./AdminSectionPhotosManager";
 import { BOOKING_CATEGORIES, formatCLP, type BookingCategoryKey } from "@/lib/defaultServices";
 
 export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
@@ -85,6 +86,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   // Showcase state
   const [works, setWorks] = useState<any[]>([]);
   const [isLoadingWorks, setIsLoadingWorks] = useState(true);
+  const [photosSubTab, setPhotosSubTab] = useState<"repairs" | "services_cards">("repairs");
 
   // New Case Form (Device Upload + Auto WebP Optimization)
   const [title, setTitle] = useState("");
@@ -565,19 +567,55 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
 
       {/* Main Content */}
       <main className="max-w-[1320px] mx-auto px-4 sm:px-8 py-10">
-        {/* ==================== TAB 1: SHOWCASE BEFORE & AFTER MANAGER ==================== */}
+        {/* ==================== TAB 1: PHOTOS (BEFORE/AFTER + LO QUE HACEMOS) ==================== */}
         {activeTab === "showcase" && (
-          <div className="space-y-12">
-            <div>
-              <h1 className="text-3xl font-extrabold text-[#0f172a] dark:text-white tracking-tight">
-                Gestor de Reparaciones &quot;Antes y Después&quot;
-              </h1>
-              <p className="text-sm text-[#475569] dark:text-[#94a3b8] mt-1">
-                Sube fotos del daño inicial y el resultado entregado por Quality Maule. Se
-                mostrarán automáticamente con la animación del comparador en la sección de Trabajos.
-              </p>
+          <div className="space-y-8 sm:space-y-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0f172a] dark:text-white tracking-tight">
+                  Gestor de Fotos del Taller
+                </h1>
+                <p className="text-sm text-[#475569] dark:text-[#94a3b8] mt-1">
+                  Administra los trabajos reales Antes/Después y las 8 fotografías de la sección &quot;Lo que hacemos&quot;.
+                </p>
+              </div>
+
+              {/* Sub-tab Animated Switcher */}
+              <div className="inline-flex p-1 rounded-full bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 self-start md:self-auto shadow-inner">
+                {[
+                  { id: "repairs" as const, label: `Antes / Después (${works.length})` },
+                  { id: "services_cards" as const, label: "Lo que hacemos (8)" },
+                ].map((sub) => {
+                  const active = photosSubTab === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setPhotosSubTab(sub.id)}
+                      className={`relative px-4 py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap ${
+                        active
+                          ? "text-white"
+                          : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
+                      }`}
+                    >
+                      {active && (
+                        <motion.div
+                          layoutId="adminPhotosSubPill"
+                          className="absolute inset-0 rounded-full bg-[#009fe3] shadow-sm shadow-[#009fe3]/30"
+                          transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                        />
+                      )}
+                      <span className="relative z-10">{sub.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
+            {photosSubTab === "services_cards" ? (
+              <AdminSectionPhotosManager />
+            ) : (
+              <div className="space-y-12">
             {/* Form + Live Preview Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Form (7 cols) */}
@@ -1006,6 +1044,8 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                 </div>
               )}
             </div>
+              </div>
+            )}
           </div>
         )}
 
