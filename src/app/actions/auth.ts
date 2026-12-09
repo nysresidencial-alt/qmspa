@@ -7,7 +7,7 @@ import {
 } from "@/lib/supabase/server";
 import { requireSuperAdminSession, type AdminRole } from "@/lib/adminAuth";
 
-const ALLOWED_ROLES: AdminRole[] = ["super_admin", "admin", "recepcion"];
+const ALLOWED_ROLES: AdminRole[] = ["super_admin", "gerencia", "admin", "recepcion"];
 
 export async function loginAdminAction(email: string, password: string) {
   const cleanEmail = email.trim().toLowerCase();

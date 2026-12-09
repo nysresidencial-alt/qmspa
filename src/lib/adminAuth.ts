@@ -1,6 +1,6 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export type AdminRole = "super_admin" | "admin" | "recepcion";
+export type AdminRole = "super_admin" | "gerencia" | "admin" | "recepcion";
 
 export interface AdminSessionUser {
   id: string;
@@ -9,7 +9,8 @@ export interface AdminSessionUser {
   role: AdminRole;
 }
 
-const ALLOWED_ROLES: AdminRole[] = ["super_admin", "admin", "recepcion"];
+const ALLOWED_ROLES: AdminRole[] = ["super_admin", "gerencia", "admin", "recepcion"];
+const GERENCIA_ROLES: AdminRole[] = ["super_admin", "gerencia"];
 
 function extractRole(user: {
   app_metadata?: Record<string, unknown>;
@@ -62,6 +63,14 @@ export async function requireAdminSession(): Promise<AdminSessionUser> {
   const session = await getAdminSession();
   if (!session) {
     throw new Error("UNAUTHORIZED");
+  }
+  return session;
+}
+
+export async function requireGerenciaSession(): Promise<AdminSessionUser> {
+  const session = await requireAdminSession();
+  if (!GERENCIA_ROLES.includes(session.role)) {
+    throw new Error("FORBIDDEN");
   }
   return session;
 }

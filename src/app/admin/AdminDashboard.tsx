@@ -29,6 +29,7 @@ import {
   Upload,
   Loader2,
   Sparkles,
+  TrendingUp,
 } from "lucide-react";
 import {
   optimizeImageFile,
@@ -58,14 +59,17 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminWorksSkeleton, AdminAppointmentsSkeleton } from "@/components/Skeletons";
 import { AdminAppointmentsCalendar } from "./AdminAppointmentsCalendar";
 import { AdminSectionPhotosManager } from "./AdminSectionPhotosManager";
+import { AdminGerenciaReports } from "./AdminGerenciaReports";
 import { BOOKING_CATEGORIES, formatCLP, type BookingCategoryKey } from "@/lib/defaultServices";
 
 export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   const router = useRouter();
   const isSuperAdmin = adminUser.role === "super_admin";
-  const [activeTab, setActiveTab] = useState<"showcase" | "services" | "appointments" | "team">(
-    "appointments"
-  );
+  const isGerencia = adminUser.role === "gerencia";
+  const canViewReports = isSuperAdmin || isGerencia;
+  const [activeTab, setActiveTab] = useState<
+    "reports" | "showcase" | "services" | "appointments" | "team"
+  >(isGerencia ? "reports" : "appointments");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Super Admin Team state
@@ -439,6 +443,22 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
 
   const pendingCount = appointments.filter((a) => a.status === "PENDING").length;
 
+  const activeAppointments = appointments.filter((a) => a.status !== "CANCELLED");
+  const liveAppointmentsCount = activeAppointments.length;
+  const liveAppointmentsEstimatedRevenue = activeAppointments.reduce(
+    (sum, a) => sum + (Number(a.estimatedPrice ?? a.service?.priceFrom ?? 0) || 0),
+    0
+  );
+
+  const roleLabel =
+    adminUser.role === "super_admin"
+      ? "Super Admin"
+      : adminUser.role === "gerencia"
+      ? "Gerencia QM"
+      : adminUser.role === "admin"
+      ? "Admin Taller"
+      : "Recepción QM";
+
   return (
     <div className="min-h-screen bg-white dark:bg-[#090d12] text-[#0f172a] dark:text-[#f8fafc] transition-colors">
       {/* Admin Top Header (Mobile-first 2-row on small screens, single-row on lg+) */}
@@ -466,8 +486,14 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                     className="object-contain object-left"
                   />
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#e0f2fe] text-[#009fe3] border border-[#009fe3]/30 whitespace-nowrap">
-                  {isSuperAdmin ? "Super Admin" : "Recepción QM"}
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border whitespace-nowrap ${
+                    isGerencia
+                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                      : "bg-[#e0f2fe] dark:bg-[#009fe3]/15 text-[#009fe3] border-[#009fe3]/30"
+                  }`}
+                >
+                  {roleLabel}
                 </span>
               </div>
             </div>
@@ -491,6 +517,19 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
           {/* Row 2 (mobile) / Right group (desktop): Scrollable Tabs + Desktop Actions */}
           <div className="flex items-center justify-between lg:justify-end gap-2.5">
             <div className="flex items-center gap-1 p-1 rounded-full bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] shadow-sm overflow-x-auto no-scrollbar w-full lg:w-auto">
+              {canViewReports && (
+                <button
+                  onClick={() => setActiveTab("reports")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
+                    activeTab === "reports"
+                      ? "bg-[#009fe3] text-white shadow-sm"
+                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                  }`}
+                >
+                  <TrendingUp className="w-3.5 h-3.5" />
+                  <span>Reportes BI</span>
+                </button>
+              )}
               <button
                 onClick={() => setActiveTab("appointments")}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
@@ -567,6 +606,14 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
 
       {/* Main Content */}
       <main className="max-w-[1320px] mx-auto px-4 sm:px-8 py-10">
+        {/* ==================== TAB 0: GERENCIA BI REPORTS ==================== */}
+        {activeTab === "reports" && canViewReports && (
+          <AdminGerenciaReports
+            liveAppointmentsCount={liveAppointmentsCount}
+            liveAppointmentsEstimatedRevenue={liveAppointmentsEstimatedRevenue}
+          />
+        )}
+
         {/* ==================== TAB 1: PHOTOS (BEFORE/AFTER + LO QUE HACEMOS) ==================== */}
         {activeTab === "showcase" && (
           <div className="space-y-8 sm:space-y-10">
@@ -1799,6 +1846,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                     className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
                   >
                     <option value="recepcion">Recepción (Citas, Servicios, Fotos)</option>
+                    <option value="gerencia">Gerencia (Reportes BI, Citas, Servicios)</option>
                     <option value="admin">Admin Taller</option>
                     <option value="super_admin">Super Admin (Control Total)</option>
                   </select>
@@ -1836,6 +1884,8 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                             className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full shrink-0 ${
                               u.role === "super_admin"
                                 ? "bg-[#009fe3] text-white"
+                                : u.role === "gerencia"
+                                ? "bg-emerald-600 text-white"
                                 : "bg-slate-100 dark:bg-slate-800 text-[#334155] dark:text-slate-300"
                             }`}
                           >
@@ -1889,6 +1939,8 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                               className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
                                 u.role === "super_admin"
                                   ? "bg-[#009fe3] text-white"
+                                  : u.role === "gerencia"
+                                  ? "bg-emerald-600 text-white"
                                   : "bg-slate-100 dark:bg-slate-800 text-[#334155] dark:text-slate-300"
                               }`}
                             >
