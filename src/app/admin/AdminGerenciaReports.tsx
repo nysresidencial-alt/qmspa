@@ -37,7 +37,9 @@ import {
   DollarSign,
   FileText,
   Calendar,
+  Droplets,
 } from "lucide-react";
+import { AdminOilReports } from "./AdminOilReports";
 
 type RowRecord = Record<string, string | number | boolean | null | undefined>;
 
@@ -152,6 +154,7 @@ export function AdminGerenciaReports({
   liveAppointmentsCount,
   liveAppointmentsEstimatedRevenue,
 }: AdminGerenciaReportsProps) {
+  const [reportView, setReportView] = useState<"oils" | "studio">("oils");
   const [datasets, setDatasets] = useState<LoadedDataset[]>([DEMO_DATASET]);
   const [activeDatasetId, setActiveDatasetId] = useState<string>(DEMO_DATASET.id);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
@@ -619,7 +622,52 @@ export function AdminGerenciaReports({
   }, [datasets, joinRightId]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      {/* ==================== REPORT MODULE SWITCHER ==================== */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
+        <div className="inline-flex p-1 rounded-full bg-[#f1f5f9] dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] shadow-xs self-start">
+          {[
+            { id: "oils" as const, label: "Consumo de Aceites", icon: Droplets },
+            { id: "studio" as const, label: "Estudio BI Libre (Excels)", icon: FileSpreadsheet },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = reportView === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setReportView(tab.id)}
+                className={`relative px-4 py-2 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  active
+                    ? "text-white"
+                    : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
+                }`}
+              >
+                {active && (
+                  <motion.div
+                    layoutId="gerenciaReportSubTab"
+                    className="absolute inset-0 rounded-full bg-[#009fe3] shadow-sm shadow-[#009fe3]/30"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  />
+                )}
+                <Icon className="w-3.5 h-3.5 relative z-10" />
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="text-[11px] font-medium text-[#64748b] dark:text-[#94a3b8]">
+          {reportView === "oils"
+            ? "Módulo especializado · Gestión Taller (productos, movimientos y gastos)"
+            : "Explorador multipropósito para cualquier planilla Excel o cruce libre"}
+        </span>
+      </div>
+
+      {reportView === "oils" ? (
+        <AdminOilReports />
+      ) : (
+        <div className="space-y-8">
       {/* ==================== HEADER & PRIMARY ACTIONS ==================== */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
@@ -1517,6 +1565,8 @@ export function AdminGerenciaReports({
           </div>
         )}
       </div>
+        </div>
+      )}
     </div>
   );
 }

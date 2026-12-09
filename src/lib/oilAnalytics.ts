@@ -1,0 +1,1239 @@
+import * as XLSX from "xlsx";
+
+// ============================================================================
+// QM Oil Analytics & Audit Engine (Gestión Taller CSV Parser & Cross-Auditor)
+// ============================================================================
+
+export type CsvKind = "productos" | "movimientos" | "gastos" | "unknown";
+
+export interface RawCsvTable {
+  headers: string[];
+  rows: Record<string, string>[];
+}
+
+export interface OilProductSummary {
+  code: string;
+  name: string;
+  cleanName: string;
+  category: "motor_barril" | "motor_bidon" | "transmision" | "otro";
+  isBarrel208: boolean;
+  stockActual: number;
+  stockCritico: number;
+  stockAjustadoPorFugas: number;
+  fugasLitrosNoRebajados: number;
+  unitCostCatalog: number;
+  unitSaleCatalog: number;
+  // Restock info
+  hasRestockInPeriod: boolean;
+  restockCount: number;
+  lastRestockDate: string | null;
+  lastRestockTs: number | null;
+  lastRestockQty: number;
+  lastRestockInvoice: string | null;
+  // Consumption SINCE last restock (or full period if no restock)
+  kardexNetSinceRestock: number;
+  kardexSalidasSinceRestock: number;
+  kardexDevolucionesSinceRestock: number;
+  otsCountSinceRestock: number;
+  otsExactQtySinceRestock: number;
+  otsRoundedQtySinceRestock: number;
+  costSinceRestock: number;
+  saleSinceRestock: number;
+  marginSinceRestock: number;
+  marginPctSinceRestock: number;
+  daysSinceRestock: number;
+  dailyRateSinceRestock: number;
+  estimatedDaysLeft: number | null;
+  // Full period totals
+  kardexNetFull: number;
+  otsCountFull: number;
+  otsExactQtyFull: number;
+  otsRoundedQtyFull: number;
+  costFull: number;
+  saleFull: number;
+  marginFull: number;
+  marginPctFull: number;
+  discrepancyCountSinceRestock: number;
+}
+
+export interface BarrelCycleItem {
+  oilCode: string;
+  oilName: string;
+  cycleNumber: number;
+  startDate: string;
+  endDate: string;
+  invoice: string;
+  loadedQty: number;
+  consumedNet: number;
+  salidasCount: number;
+  days: number;
+  dailyRate: number;
+  isCurrent: boolean;
+}
+
+export interface OilMonthlyPoint {
+  monthKey: string; // YYYY-MM
+  monthLabel: string; // Ene 26
+  oilCode: string;
+  oilName: string;
+  liters: number;
+  ots: number;
+  cost: number;
+  sale: number;
+  margin: number;
+  avgUnitCost: number;
+  avgUnitSale: number;
+  marginPct: number;
+}
+
+export interface OilOrderRecord {
+  id: string;
+  folio: string;
+  date: string;
+  ts: number;
+  monthKey: string;
+  client: string;
+  plate: string;
+  brand: string;
+  model: string;
+  year: string;
+  code: string;
+  rawName: string;
+  cleanName: string;
+  qtyColumn: number;
+  exactQty: number;
+  wasRounded: boolean;
+  unitCost: number;
+  totalCost: number;
+  unitSale: number;
+  totalSale: number;
+  margin: number;
+  rebajado: string;
+  isManual: boolean;
+  inSinceLastRestock: boolean;
+  suspectedTargetCode: string | null;
+}
+
+export interface OilAuditIssue {
+  id: string;
+  severity: "critical" | "warning" | "info";
+  type: "manual_typo" | "not_deducted" | "rounding_bug" | "negative_stock" | "catalog_unit_error";
+  title: string;
+  detail: string;
+  folio?: string;
+  date?: string;
+  code?: string;
+  impactLiters?: number;
+  impactMoney?: number;
+}
+
+export interface OilAnalyticsReport {
+  isDemo: boolean;
+  loadedFiles: {
+    productos?: string;
+    movimientos?: string;
+    gastos?: string;
+  };
+  dateRange: {
+    from: string;
+    to: string;
+    totalDays: number;
+  };
+  oils: OilProductSummary[];
+  barrelCycles: BarrelCycleItem[];
+  monthlySeries: OilMonthlyPoint[];
+  orders: OilOrderRecord[];
+  auditIssues: OilAuditIssue[];
+  summary: {
+    totalActiveOils: number;
+    totalLitersSinceRestock: number;
+    totalLitersFullPeriod: number;
+    totalSaleSinceRestock: number;
+    totalCostSinceRestock: number;
+    totalSaleFullPeriod: number;
+    totalCostFullPeriod: number;
+    totalManualEntries: number;
+    totalNotDeductedLiters: number;
+    totalRoundingInflationLiters: number;
+    totalNotDeductedRows: number;
+    totalRoundingRows: number;
+  };
+}
+
+// ============================================================================
+// Parsing helpers (Chilean CSV format: semicolon, dot thousands, comma decimal)
+// ============================================================================
+
+export function parseChileanNumber(s: string | number | undefined | null): number {
+  if (typeof s === "number") return isNaN(s) ? 0 : s;
+  if (!s) return 0;
+  const trimmed = String(s).trim().replace(/\$/g, "").replace(/\s/g, "");
+  if (!trimmed) return 0;
+  if (/e[+-]?\d+$/i.test(trimmed)) {
+    const n = parseFloat(trimmed.replace(",", "."));
+    return isNaN(n) ? 0 : n;
+  }
+  // If contains both dot and comma -> Chilean format "1.250,5"
+  if (trimmed.includes(".") && trimmed.includes(",")) {
+    const n = parseFloat(trimmed.replace(/\./g, "").replace(",", "."));
+    return isNaN(n) ? 0 : n;
+  }
+  // If contains comma only -> decimal "4,2"
+  if (trimmed.includes(",")) {
+    const n = parseFloat(trimmed.replace(",", "."));
+    return isNaN(n) ? 0 : n;
+  }
+  // If dot followed by 3 digits -> Chilean thousands "5.481" or "1.250.000"
+  if (/^-?\d{1,3}(\.\d{3})+$/.test(trimmed)) {
+    const n = parseFloat(trimmed.replace(/\./g, ""));
+    return isNaN(n) ? 0 : n;
+  }
+  const n = parseFloat(trimmed);
+  return isNaN(n) ? 0 : n;
+}
+
+export function parseChileanDate(str: string): { ts: number; dateOnly: string; monthKey: string } | null {
+  if (!str) return null;
+  const m = str.trim().match(/(\d{2})[-/](\d{2})[-/](\d{4})(?:\s*[-T ]\s*(\d{2}):(\d{2}))?/);
+  if (!m) return null;
+  const [, dd, mm, yyyy, hh = "00", min = "00"] = m;
+  const d = new Date(`${yyyy}-${mm}-${dd}T${hh}:${min}:00`);
+  if (isNaN(d.getTime())) return null;
+  return {
+    ts: d.getTime(),
+    dateOnly: `${dd}-${mm}-${yyyy}`,
+    monthKey: `${yyyy}-${mm}`,
+  };
+}
+
+const MONTH_SHORT_ES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+export function formatMonthLabel(monthKey: string): string {
+  const [y, m] = monthKey.split("-");
+  const idx = Number(m) - 1;
+  if (idx < 0 || idx > 11) return monthKey;
+  return `${MONTH_SHORT_ES[idx]} ${y.slice(-2)}`;
+}
+
+export function parseSemicolonCsvText(rawText: string): RawCsvTable {
+  const cleaned = rawText.replace(/^\uFEFF/, "");
+  const lines = cleaned.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  if (lines.length === 0) return { headers: [], rows: [] };
+
+  // Detect delimiter: semicolon preferred for Gestión Taller, fallback to comma
+  const firstLine = lines[0];
+  const semiCount = (firstLine.match(/;/g) || []).length;
+  const commaCount = (firstLine.match(/,/g) || []).length;
+  const delim = semiCount >= commaCount ? ";" : ",";
+
+  const headers = firstLine.split(delim).map((h) => h.trim());
+  const rows: Record<string, string>[] = [];
+
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i].split(delim);
+    const obj: Record<string, string> = {};
+    for (let c = 0; c < headers.length; c++) {
+      obj[headers[c]] = (cols[c] ?? "").trim();
+    }
+    rows.push(obj);
+  }
+  return { headers, rows };
+}
+
+export function detectCsvKind(headers: string[]): CsvKind {
+  const norm = headers.map((h) =>
+    h
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+  );
+  const has = (needle: string) => norm.some((h) => h.includes(needle));
+
+  if (has("codigo producto") && has("stock actual")) return "productos";
+  if (has("tipo mov") && has("cant. mov")) return "movimientos";
+  if (has("folio") && has("patente") && has("total costo")) return "gastos";
+  return "unknown";
+}
+
+// ============================================================================
+// Oil detection & classification rules (audited against Gestión Taller)
+// ============================================================================
+
+const OIL_INCLUDE_REGEX =
+  /(aceit|aciete|acite|aseite|mobil|modil|valvoline|shell\s*helix|castrol|motul|liqui\s*moly|total\s+\d|quartz|dexron|5w\s*-?\s*30|5w\s*-?\s*40|10w\s*-?\s*40|15w\s*-?\s*40|0w\s*-?\s*20|0w\s*-?\s*30|0w\s*-?\s*40|5w\s*-?\s*20|20w\s*-?\s*50|75w\s*-?\s*90|75w\s*-?\s*80|80w\s*-?\s*90|85w\s*-?\s*140|\batf\b|cvtf|208\s*lt|208lt)/i;
+
+const OIL_EXCLUDE_REGEX =
+  /(filtro|f\.\s*aceite|f\.\s*elem|elemento\s*(filtrante|aceite)|bomba|cadena|tensor|guia|enfriador|sensor|tapon|tapón|empaquetadura|junta|carter|cárter|reten|retén|manguera|varilla|switch|bulbo|tapa|radiador|tubo|deslizante|neumatico|parabrisa|petroleo|diesel|refrigerante|coolant|aditivo|grasa|tambor\s*(de\s*)?freno|rectific|abrazadera|ampolleta|pastilla|disco|correa)/i;
+
+function isRealOil(name: string, code: string, tipo = ""): boolean {
+  const combined = `${code} ${name}`.trim();
+  if (OIL_EXCLUDE_REGEX.test(name)) return false;
+  if (OIL_EXCLUDE_REGEX.test(combined) && !/aceite/i.test(name)) return false;
+  if (OIL_INCLUDE_REGEX.test(combined)) return true;
+  if (/lubricante/i.test(tipo) && !OIL_EXCLUDE_REGEX.test(name)) return true;
+  return false;
+}
+
+function cleanOilDisplayName(raw: string): string {
+  return raw.replace(/\s+/g, " ").trim();
+}
+
+function classifyOil(name: string, code: string): {
+  category: OilProductSummary["category"];
+  isBarrel208: boolean;
+} {
+  const upper = `${code} ${name}`.toUpperCase();
+  const isBarrel208 =
+    upper.includes("208LT") ||
+    upper.includes("208 LT") ||
+    upper.includes("TAMBOR") ||
+    code === "100115126" ||
+    code === "105828";
+  if (/(75W|80W|85W|ATF|DEXRON|CVT|CAJA|DIFERENCIAL|HIDRAULICO|TRANSFERENCIA)/i.test(upper)) {
+    return { category: "transmision", isBarrel208: false };
+  }
+  if (isBarrel208) return { category: "motor_barril", isBarrel208: true };
+  if (/(4LT|5LT|4L|5L|1LT|BIDON|ESP)/i.test(upper)) {
+    return { category: "motor_bidon", isBarrel208: false };
+  }
+  if (/(5W|10W|15W|0W|20W|MOTOR)/i.test(upper)) {
+    return { category: "motor_bidon", isBarrel208: false };
+  }
+  return { category: "otro", isBarrel208: false };
+}
+
+function guessSuspectedOilCode(manualName: string, unitSale: number, unitCost: number): string | null {
+  const u = manualName.toUpperCase();
+  if (/(5W\s*-?\s*30).*(MODIL|MOBIL)/i.test(u) || (u.includes("5W30") && Math.abs(unitSale - 8556) < 200)) {
+    return "105828";
+  }
+  if (/(75W\s*-?\s*90)/i.test(u) || (u.includes("CAJA") && (unitCost === 9663 || unitCost === 6722))) {
+    return "75W90";
+  }
+  if (u.includes("10W40") && u.includes("VALVO")) return "100115126";
+  return null;
+}
+
+// ============================================================================
+// Core Cross-Analysis Builder
+// ============================================================================
+
+export function buildOilAnalyticsReport(input: {
+  productos?: { fileName: string; table: RawCsvTable };
+  movimientos?: { fileName: string; table: RawCsvTable };
+  gastos?: { fileName: string; table: RawCsvTable };
+}): OilAnalyticsReport {
+  const prodRows = input.productos?.table.rows || [];
+  const movRows = input.movimientos?.table.rows || [];
+  const gastoRows = input.gastos?.table.rows || [];
+
+  const prodByCode = new Map<string, Record<string, string>>();
+  const oilProductCodes = new Set<string>();
+
+  for (const p of prodRows) {
+    const code = (p["Código Producto"] || "").trim();
+    if (!code) continue;
+    prodByCode.set(code, p);
+    const name = p["Nombre"] || "";
+    const tipo = p["Tipo"] || "";
+    if (isRealOil(name, code, tipo)) {
+      oilProductCodes.add(code);
+    }
+  }
+
+  // Track global date bounds
+  let minTs = Infinity;
+  let maxTs = -Infinity;
+  let minDateStr = "";
+  let maxDateStr = "";
+  const registerTs = (parsed: { ts: number; dateOnly: string } | null) => {
+    if (!parsed) return;
+    if (parsed.ts < minTs) {
+      minTs = parsed.ts;
+      minDateStr = parsed.dateOnly;
+    }
+    if (parsed.ts > maxTs) {
+      maxTs = parsed.ts;
+      maxDateStr = parsed.dateOnly;
+    }
+  };
+
+  // Parse movimientos for oils
+  interface ParsedMov {
+    id: number;
+    ts: number;
+    dateOnly: string;
+    monthKey: string;
+    tipo: "ENTRADA" | "SALIDA";
+    code: string;
+    name: string;
+    qty: number;
+    obs: string;
+    isPurchase: boolean;
+    isOtReturn: boolean;
+    folio: string | null;
+    invoice: string | null;
+  }
+
+  const oilMovs: ParsedMov[] = [];
+  for (const m of movRows) {
+    const parsedDate = parseChileanDate(m["Fecha"] || "");
+    registerTs(parsedDate);
+    if (!parsedDate) continue;
+
+    const code = (m["Cod Producto"] || "").trim();
+    const prod = prodByCode.get(code);
+    const name = prod?.["Nombre"] || m["Nombre Producto"] || "";
+    const tipoProd = prod?.["Tipo"] || "";
+
+    if (!oilProductCodes.has(code) && !isRealOil(name, code, tipoProd)) continue;
+    oilProductCodes.add(code);
+
+    const tipoMov = (m["Tipo Mov."] || "").toUpperCase() === "ENTRADA" ? "ENTRADA" : "SALIDA";
+    const obs = m["Observaciones"] || "";
+    const isOtReturn =
+      tipoMov === "ENTRADA" &&
+      (/ELIMINACI[ÓO]N\s+DE\s+PRODUCTO\s+EN\s+ORDEN/i.test(obs) || /ANULACI/i.test(obs));
+    const isPurchase = tipoMov === "ENTRADA" && !isOtReturn;
+    const folioMatch = obs.match(/ORDEN\s*N°?\s*(\d+)/i);
+    const invMatch = obs.match(/FACTURA\s+COMPRA\s*N°?\s*(\d+)/i);
+
+    oilMovs.push({
+      id: Number(m["ID"]) || 0,
+      ts: parsedDate.ts,
+      dateOnly: parsedDate.dateOnly,
+      monthKey: parsedDate.monthKey,
+      tipo: tipoMov,
+      code,
+      name: cleanOilDisplayName(name || code),
+      qty: parseChileanNumber(m["Cant. Mov."]),
+      obs,
+      isPurchase,
+      isOtReturn,
+      folio: folioMatch ? folioMatch[1] : null,
+      invoice: invMatch ? invMatch[1] : null,
+    });
+  }
+
+  oilMovs.sort((a, b) => a.ts - b.ts || a.id - b.id);
+
+  // Parse gastos for oils (including manual Cod = 0 entries!)
+  const oilOrders: OilOrderRecord[] = [];
+  let rowIdx = 0;
+
+  for (const g of gastoRows) {
+    rowIdx++;
+    const parsedDate = parseChileanDate(g["Fecha"] || g["Fecha "] || "");
+    registerTs(parsedDate);
+    if (!parsedDate) continue;
+
+    const code = (g["Cod. Producto"] || "").trim();
+    const rawName = (g["Nombre Producto"] || "").trim();
+    const prod = prodByCode.get(code);
+    const isManual = code === "" || code === "0";
+
+    const matchesByCode = !isManual && oilProductCodes.has(code);
+    const matchesByName = isRealOil(rawName, code, prod?.["Tipo"] || "");
+    if (!matchesByCode && !matchesByName) continue;
+
+    if (!isManual) oilProductCodes.add(code);
+
+    const qtyColumn = parseChileanNumber(g["Cantidad"]);
+    const unitCost = parseChileanNumber(g["Valor Costo"]);
+    const totalCost = parseChileanNumber(g["Total Costo"]);
+    const unitSale = parseChileanNumber(g["Valor Venta"]);
+    const totalSale = parseChileanNumber(g["Total Venta"]);
+
+    // Correct Gestión Taller rounding bug in gastos.csv
+    let exactQty = qtyColumn;
+    let wasRounded = false;
+    if (unitCost > 10 && totalCost > 0) {
+      const implied = totalCost / unitCost;
+      if (Math.abs(implied - qtyColumn) > 0.02 && Math.abs(implied - qtyColumn) < 1.0) {
+        exactQty = Math.round(implied * 100) / 100;
+        wasRounded = true;
+      }
+    }
+
+    const suspectedTargetCode = isManual
+      ? guessSuspectedOilCode(rawName, unitSale, unitCost)
+      : null;
+
+    oilOrders.push({
+      id: `${g["Folio"] || "X"}-${code || "0"}-${rowIdx}`,
+      folio: (g["Folio"] || "").trim(),
+      date: parsedDate.dateOnly,
+      ts: parsedDate.ts,
+      monthKey: parsedDate.monthKey,
+      client: (g["Cliente"] || "").trim(),
+      plate: (g["Patente"] || "").trim(),
+      brand: (g["Marca"] || "").trim() || "Sin marca",
+      model: (g["Modelo"] || "").trim(),
+      year: (g["Año"] || "").trim(),
+      code: isManual ? "0" : code,
+      rawName,
+      cleanName: cleanOilDisplayName(prod?.["Nombre"] || rawName),
+      qtyColumn,
+      exactQty,
+      wasRounded,
+      unitCost,
+      totalCost,
+      unitSale,
+      totalSale,
+      margin: totalSale - totalCost,
+      rebajado: (g["Rebajado"] || "SI").trim().toUpperCase(),
+      isManual,
+      inSinceLastRestock: false, // Filled per oil below
+      suspectedTargetCode,
+    });
+  }
+
+  oilOrders.sort((a, b) => b.ts - a.ts);
+
+  if (minTs === Infinity) {
+    minTs = Date.now();
+    maxTs = Date.now();
+    minDateStr = "-";
+    maxDateStr = "-";
+  }
+  const totalDays = Math.max(1, Math.round((maxTs - minTs) / (1000 * 60 * 60 * 24)));
+
+  // Build per-oil metrics (ONLY oils with activity in the loaded period!)
+  const oils: OilProductSummary[] = [];
+  const barrelCycles: BarrelCycleItem[] = [];
+  const auditIssues: OilAuditIssue[] = [];
+
+  // Check catalog unit errors even if 0 movements (e.g. 106075 cost=$654.000, sale=$1)
+  for (const code of oilProductCodes) {
+    const prod = prodByCode.get(code);
+    if (!prod) continue;
+    const cost = parseChileanNumber(prod["Valor Costo"]);
+    const sale = parseChileanNumber(prod["Valor Venta"]);
+    if (cost >= 200000 && sale <= 10) {
+      auditIssues.push({
+        id: `cat-unit-${code}`,
+        severity: "warning",
+        type: "catalog_unit_error",
+        code,
+        title: `Unidad de costo mal configurada (${code})`,
+        detail: `"${cleanOilDisplayName(prod["Nombre"] || "")}" tiene Valor Costo $${Math.round(cost).toLocaleString("es-CL")} (precio tambor completo) y Valor Venta $${Math.round(sale).toLocaleString("es-CL")}. Si se rebaja por litro, distorsionará los costos.`,
+      });
+    }
+  }
+
+  // Map un-deducted liters per target oil code
+  const leakageByCode = new Map<string, number>();
+
+  // First record manual entries and non-deducted rows as audit issues
+  for (const ord of oilOrders) {
+    if (ord.isManual) {
+      if (ord.suspectedTargetCode) {
+        leakageByCode.set(
+          ord.suspectedTargetCode,
+          (leakageByCode.get(ord.suspectedTargetCode) || 0) + ord.exactQty
+        );
+      }
+      const isZeroCost = ord.unitCost <= 10;
+      const isZeroMargin = Math.abs(ord.totalSale - ord.totalCost) < 5 && ord.totalSale > 0;
+      auditIssues.push({
+        id: `manual-${ord.id}`,
+        severity: ord.suspectedTargetCode || isZeroCost ? "critical" : "warning",
+        type: "manual_typo",
+        folio: ord.folio,
+        date: ord.date,
+        code: ord.suspectedTargetCode || "0",
+        impactLiters: ord.exactQty,
+        impactMoney: ord.totalSale,
+        title: `Aceite digitado a mano (Cod = 0): "${ord.rawName}"`,
+        detail: [
+          `OT ${ord.folio} (${ord.date}, ${ord.brand} ${ord.model}). Cant: ${ord.exactQty}.`,
+          ord.suspectedTargetCode
+            ? `Correspondería al código ${ord.suspectedTargetCode} y no se descontó del stock.`
+            : "No figura en inventario ni en Kardex.",
+          isZeroCost ? `Costo unitario anómalo ($${ord.unitCost}).` : "",
+          isZeroMargin ? "Vendido al costo exacto (0% margen)." : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      });
+    } else if (ord.rebajado !== "SI") {
+      leakageByCode.set(ord.code, (leakageByCode.get(ord.code) || 0) + ord.exactQty);
+      auditIssues.push({
+        id: `noreb-${ord.id}`,
+        severity: "critical",
+        type: "not_deducted",
+        folio: ord.folio,
+        date: ord.date,
+        code: ord.code,
+        impactLiters: ord.exactQty,
+        impactMoney: ord.totalSale,
+        title: `Salida cobrada SIN rebaje de stock (Rebajado = ${ord.rebajado})`,
+        detail: `OT ${ord.folio} (${ord.date}, ${ord.brand} ${ord.model}): ${ord.exactQty} L de "${ord.cleanName}" vendidos en $${Math.round(ord.totalSale).toLocaleString("es-CL")} sin rebaja en bodega.`,
+      });
+    }
+  }
+
+  for (const code of oilProductCodes) {
+    const movs = oilMovs.filter((m) => m.code === code);
+    const ords = oilOrders.filter((o) => !o.isManual && o.code === code);
+
+    // Per user instruction: skip oils with 0 movements & 0 orders in the period
+    if (movs.length === 0 && ords.length === 0) continue;
+
+    const prod = prodByCode.get(code);
+    const rawName = prod?.["Nombre"] || movs[0]?.name || ords[0]?.rawName || code;
+    const cleanName = cleanOilDisplayName(rawName);
+    const { category, isBarrel208 } = classifyOil(cleanName, code);
+
+    const stockActual = prod ? parseChileanNumber(prod["Stock Actual"]) : 0;
+    const stockCritico = prod ? parseChileanNumber(prod["Stock Crítico"]) : 0;
+    const unitCostCatalog = prod ? parseChileanNumber(prod["Valor Costo"]) : 0;
+    const unitSaleCatalog = prod ? parseChileanNumber(prod["Valor Venta"]) : 0;
+
+    // Identify real purchases (restocks)
+    const purchaseIndices: number[] = [];
+    movs.forEach((m, i) => {
+      if (m.isPurchase) purchaseIndices.push(i);
+    });
+
+    // Build barrel cycles if this oil has barrel restocks (>= 50 L) or multiple purchases
+    if (purchaseIndices.length > 0 && (isBarrel208 || movs[purchaseIndices[0]].qty >= 50)) {
+      purchaseIndices.forEach((pIdx, idx) => {
+        const startMov = movs[pIdx];
+        const isCurrent = idx === purchaseIndices.length - 1;
+        const endIdx = isCurrent ? movs.length : purchaseIndices[idx + 1];
+        const endTs = isCurrent ? maxTs : movs[endIdx].ts;
+        const endDateStr = isCurrent ? maxDateStr : movs[endIdx].dateOnly;
+
+        const slice = movs.slice(pIdx + 1, endIdx);
+        let sal = 0;
+        let dev = 0;
+        let salCount = 0;
+        for (const sm of slice) {
+          if (sm.tipo === "SALIDA") {
+            sal += sm.qty;
+            salCount++;
+          } else if (sm.isOtReturn) {
+            dev += sm.qty;
+          }
+        }
+        const net = Math.round((sal - dev) * 100) / 100;
+        const days = Math.max(1, Math.round((endTs - startMov.ts) / (1000 * 60 * 60 * 24)));
+        barrelCycles.push({
+          oilCode: code,
+          oilName: cleanName,
+          cycleNumber: idx + 1,
+          startDate: startMov.dateOnly,
+          endDate: endDateStr,
+          invoice: startMov.invoice || "-",
+          loadedQty: startMov.qty,
+          consumedNet: net,
+          salidasCount: salCount,
+          days,
+          dailyRate: Math.round((net / days) * 100) / 100,
+          isCurrent,
+        });
+      });
+    }
+
+    const hasRestock = purchaseIndices.length > 0;
+    const lastPurchaseIdx = hasRestock ? purchaseIndices[purchaseIndices.length - 1] : -1;
+    const lastRestockMov = hasRestock ? movs[lastPurchaseIdx] : null;
+
+    // Kardex metrics: full & since last restock
+    const calcKardex = (list: ParsedMov[]) => {
+      let sal = 0;
+      let dev = 0;
+      const byFolio = new Map<string, number>();
+      for (const m of list) {
+        if (m.tipo === "SALIDA") {
+          sal += m.qty;
+          if (m.folio) byFolio.set(m.folio, (byFolio.get(m.folio) || 0) + m.qty);
+        } else if (m.isOtReturn) {
+          dev += m.qty;
+          if (m.folio) byFolio.set(m.folio, (byFolio.get(m.folio) || 0) - m.qty);
+        }
+      }
+      return {
+        sal: Math.round(sal * 100) / 100,
+        dev: Math.round(dev * 100) / 100,
+        net: Math.round((sal - dev) * 100) / 100,
+        byFolio,
+      };
+    };
+
+    const kFull = calcKardex(movs);
+    const movsSinceRestock = hasRestock ? movs.slice(lastPurchaseIdx + 1) : movs;
+    const kSince = calcKardex(movsSinceRestock);
+
+    // Date threshold (start of day of last restock)
+    const restockDayStart = lastRestockMov
+      ? parseChileanDate(lastRestockMov.dateOnly)?.ts || lastRestockMov.ts
+      : minTs;
+
+    const ordsSince: OilOrderRecord[] = [];
+    for (const o of ords) {
+      if (!hasRestock || o.ts >= restockDayStart) {
+        o.inSinceLastRestock = true;
+        ordsSince.push(o);
+      }
+    }
+
+    const sumOrders = (list: OilOrderRecord[]) => {
+      let exact = 0;
+      let rounded = 0;
+      let cost = 0;
+      let sale = 0;
+      const byFolio = new Map<string, number>();
+      for (const o of list) {
+        exact += o.exactQty;
+        rounded += o.qtyColumn;
+        cost += o.totalCost;
+        sale += o.totalSale;
+        byFolio.set(o.folio, (byFolio.get(o.folio) || 0) + o.exactQty);
+      }
+      return {
+        exact: Math.round(exact * 100) / 100,
+        rounded: Math.round(rounded * 100) / 100,
+        cost: Math.round(cost),
+        sale: Math.round(sale),
+        margin: Math.round(sale - cost),
+        marginPct: sale > 0 ? Math.round(((sale - cost) / sale) * 1000) / 10 : 0,
+        byFolio,
+      };
+    };
+
+    const oFull = sumOrders(ords);
+    const oSince = sumOrders(ordsSince);
+
+    // Folio-level discrepancy check since last restock (only if both files loaded)
+    let discrepancyCountSinceRestock = 0;
+    if (movs.length > 0 && ords.length > 0) {
+      const allFolios = new Set([...kSince.byFolio.keys(), ...oSince.byFolio.keys()]);
+      for (const f of allFolios) {
+        const kv = kSince.byFolio.get(f) || 0;
+        const ov = oSince.byFolio.get(f) || 0;
+        if (Math.abs(kv - ov) > 0.05) discrepancyCountSinceRestock++;
+      }
+    }
+
+    const daysSinceRestock = lastRestockMov
+      ? Math.max(1, Math.round((maxTs - lastRestockMov.ts) / (1000 * 60 * 60 * 24)))
+      : totalDays;
+    const primaryConsumptionSince = kSince.net > 0 ? kSince.net : oSince.exact;
+    const dailyRate = Math.round((primaryConsumptionSince / daysSinceRestock) * 100) / 100;
+
+    const fugas = Math.round((leakageByCode.get(code) || 0) * 100) / 100;
+    const stockAjustado = Math.round((stockActual - fugas) * 100) / 100;
+
+    const estimatedDaysLeft =
+      dailyRate > 0 && stockActual > 0 ? Math.max(0, Math.round(stockActual / dailyRate)) : null;
+
+    if (stockActual < 0) {
+      auditIssues.push({
+        id: `neg-stock-${code}`,
+        severity: "warning",
+        type: "negative_stock",
+        code,
+        impactLiters: Math.abs(stockActual),
+        title: `Stock negativo en bodega (${code}): ${stockActual}`,
+        detail: `"${cleanName}" registra stock ${stockActual} en productos.csv. Faltan ingresos de compra o ajuste de inventario inicial.`,
+      });
+    }
+
+    oils.push({
+      code,
+      name: rawName,
+      cleanName,
+      category,
+      isBarrel208,
+      stockActual,
+      stockCritico,
+      stockAjustadoPorFugas: stockAjustado,
+      fugasLitrosNoRebajados: fugas,
+      unitCostCatalog,
+      unitSaleCatalog,
+      hasRestockInPeriod: hasRestock,
+      restockCount: purchaseIndices.length,
+      lastRestockDate: lastRestockMov?.dateOnly || null,
+      lastRestockTs: lastRestockMov?.ts || null,
+      lastRestockQty: lastRestockMov?.qty || 0,
+      lastRestockInvoice: lastRestockMov?.invoice || null,
+      kardexNetSinceRestock: kSince.net,
+      kardexSalidasSinceRestock: kSince.sal,
+      kardexDevolucionesSinceRestock: kSince.dev,
+      otsCountSinceRestock: ordsSince.length,
+      otsExactQtySinceRestock: oSince.exact,
+      otsRoundedQtySinceRestock: oSince.rounded,
+      costSinceRestock: oSince.cost,
+      saleSinceRestock: oSince.sale,
+      marginSinceRestock: oSince.margin,
+      marginPctSinceRestock: oSince.marginPct,
+      daysSinceRestock,
+      dailyRateSinceRestock: dailyRate,
+      estimatedDaysLeft,
+      kardexNetFull: kFull.net,
+      otsCountFull: ords.length,
+      otsExactQtyFull: oFull.exact,
+      otsRoundedQtyFull: oFull.rounded,
+      costFull: oFull.cost,
+      saleFull: oFull.sale,
+      marginFull: oFull.margin,
+      marginPctFull: oFull.marginPct,
+      discrepancyCountSinceRestock,
+    });
+  }
+
+  // Sort oils: barrels first, then by full-period volume descending
+  oils.sort((a, b) => {
+    if (a.isBarrel208 !== b.isBarrel208) return a.isBarrel208 ? -1 : 1;
+    return b.otsExactQtyFull - a.otsExactQtyFull;
+  });
+
+  // Add rounding summary issue if detected
+  const roundedOrders = oilOrders.filter((o) => o.wasRounded);
+  const roundingInflation =
+    Math.round(roundedOrders.reduce((acc, o) => acc + (o.qtyColumn - o.exactQty), 0) * 100) / 100;
+  if (roundedOrders.length > 0) {
+    auditIssues.push({
+      id: "rounding-summary",
+      severity: "info",
+      type: "rounding_bug",
+      impactLiters: roundingInflation,
+      title: `Redondeo de decimales en gastos.csv (${roundedOrders.length} OTs corregidas)`,
+      detail: `Gestión Taller redondea a entero la columna Cantidad en gastos.csv, generando una diferencia acumulada de ${roundingInflation >= 0 ? "+" : ""}${roundingInflation} L. Este reporte reconstruye automáticamente el decimal real usando Total Costo / Valor Costo.`,
+    });
+  }
+
+  // Build monthly series per oil + combined
+  const monthOilMap = new Map<
+    string,
+    {
+      monthKey: string;
+      oilCode: string;
+      oilName: string;
+      liters: number;
+      ots: number;
+      cost: number;
+      sale: number;
+      unitCostSum: number;
+      unitSaleSum: number;
+      unitCount: number;
+    }
+  >();
+
+  for (const ord of oilOrders) {
+    const k = `${ord.monthKey}||${ord.code}`;
+    const existing = monthOilMap.get(k);
+    if (!existing) {
+      monthOilMap.set(k, {
+        monthKey: ord.monthKey,
+        oilCode: ord.code,
+        oilName: ord.isManual ? "Manuales (Cod = 0)" : ord.cleanName,
+        liters: ord.exactQty,
+        ots: 1,
+        cost: ord.totalCost,
+        sale: ord.totalSale,
+        unitCostSum: ord.unitCost > 10 ? ord.unitCost : 0,
+        unitSaleSum: ord.unitSale > 10 ? ord.unitSale : 0,
+        unitCount: ord.unitCost > 10 ? 1 : 0,
+      });
+    } else {
+      existing.liters += ord.exactQty;
+      existing.ots += 1;
+      existing.cost += ord.totalCost;
+      existing.sale += ord.totalSale;
+      if (ord.unitCost > 10) {
+        existing.unitCostSum += ord.unitCost;
+        existing.unitSaleSum += ord.unitSale;
+        existing.unitCount += 1;
+      }
+    }
+  }
+
+  const monthlySeries: OilMonthlyPoint[] = Array.from(monthOilMap.values())
+    .sort((a, b) => a.monthKey.localeCompare(b.monthKey))
+    .map((m) => ({
+      monthKey: m.monthKey,
+      monthLabel: formatMonthLabel(m.monthKey),
+      oilCode: m.oilCode,
+      oilName: m.oilName,
+      liters: Math.round(m.liters * 100) / 100,
+      ots: m.ots,
+      cost: Math.round(m.cost),
+      sale: Math.round(m.sale),
+      margin: Math.round(m.sale - m.cost),
+      avgUnitCost: m.unitCount > 0 ? Math.round(m.unitCostSum / m.unitCount) : 0,
+      avgUnitSale: m.unitCount > 0 ? Math.round(m.unitSaleSum / m.unitCount) : 0,
+      marginPct: m.sale > 0 ? Math.round(((m.sale - m.cost) / m.sale) * 1000) / 10 : 0,
+    }));
+
+  // Global summary
+  const manualOrders = oilOrders.filter((o) => o.isManual);
+  const notDeductedOrders = oilOrders.filter((o) => !o.isManual && o.rebajado !== "SI");
+  const totalNotDeductedLiters =
+    Math.round(
+      (notDeductedOrders.reduce((s, o) => s + o.exactQty, 0) +
+        manualOrders
+          .filter((o) => o.suspectedTargetCode !== null)
+          .reduce((s, o) => s + o.exactQty, 0)) *
+        100
+    ) / 100;
+
+  return {
+    isDemo: false,
+    loadedFiles: {
+      productos: input.productos?.fileName,
+      movimientos: input.movimientos?.fileName,
+      gastos: input.gastos?.fileName,
+    },
+    dateRange: {
+      from: minDateStr,
+      to: maxDateStr,
+      totalDays,
+    },
+    oils,
+    barrelCycles,
+    monthlySeries,
+    orders: oilOrders,
+    auditIssues,
+    summary: {
+      totalActiveOils: oils.length,
+      totalLitersSinceRestock:
+        Math.round(oils.reduce((s, o) => s + (o.kardexNetSinceRestock || o.otsExactQtySinceRestock), 0) * 100) /
+        100,
+      totalLitersFullPeriod:
+        Math.round(oils.reduce((s, o) => s + (o.otsExactQtyFull || o.kardexNetFull), 0) * 100) / 100,
+      totalSaleSinceRestock: oils.reduce((s, o) => s + o.saleSinceRestock, 0),
+      totalCostSinceRestock: oils.reduce((s, o) => s + o.costSinceRestock, 0),
+      totalSaleFullPeriod: oils.reduce((s, o) => s + o.saleFull, 0),
+      totalCostFullPeriod: oils.reduce((s, o) => s + o.costFull, 0),
+      totalManualEntries: manualOrders.length,
+      totalNotDeductedLiters,
+      totalRoundingInflationLiters: roundingInflation,
+      totalNotDeductedRows: notDeductedOrders.length,
+      totalRoundingRows: roundedOrders.length,
+    },
+  };
+}
+
+// ============================================================================
+// Multi-sheet Executive Excel Exporter (.xlsx)
+// ============================================================================
+
+export function exportOilReportToExcel(report: OilAnalyticsReport, scope: "since_restock" | "full_period") {
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Resumen Ejecutivo
+  const kpiRows = [
+    { Indicador: "Taller", Valor: "Quality Maule SpA — Reporte Gerencia BI" },
+    { Indicador: "Modo de Análisis", Valor: scope === "since_restock" ? "Desde última carga de cada barril" : "Período completo cargado" },
+    { Indicador: "Rango de Datos", Valor: `${report.dateRange.from} al ${report.dateRange.to} (${report.dateRange.totalDays} días)` },
+    { Indicador: "Aceites activos auditados", Valor: report.summary.totalActiveOils },
+    {
+      Indicador: "Litros / Unidades consumidas (ventana activa)",
+      Valor: scope === "since_restock" ? report.summary.totalLitersSinceRestock : report.summary.totalLitersFullPeriod,
+    },
+    {
+      Indicador: "Venta Total Aceites (CLP)",
+      Valor: scope === "since_restock" ? report.summary.totalSaleSinceRestock : report.summary.totalSaleFullPeriod,
+    },
+    {
+      Indicador: "Costo Total Aceites (CLP)",
+      Valor: scope === "since_restock" ? report.summary.totalCostSinceRestock : report.summary.totalCostFullPeriod,
+    },
+    {
+      Indicador: "Margen Bruto Aceites (CLP)",
+      Valor:
+        scope === "since_restock"
+          ? report.summary.totalSaleSinceRestock - report.summary.totalCostSinceRestock
+          : report.summary.totalSaleFullPeriod - report.summary.totalCostFullPeriod,
+    },
+    { Indicador: "Fugas detectadas sin rebaje de stock (L)", Valor: report.summary.totalNotDeductedLiters },
+    { Indicador: "Aceites digitados a mano (Cod = 0)", Valor: report.summary.totalManualEntries },
+    { Indicador: "OTs con redondeo de decimal corregido", Valor: report.summary.totalRoundingRows },
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(kpiRows), "Resumen_Ejecutivo");
+
+  // Sheet 2: Consumo por Aceite (Desde última carga + Anual)
+  const oilRows = report.oils.map((o) => ({
+    Codigo: o.code,
+    Aceite: o.cleanName,
+    Tipo: o.isBarrel208 ? "Barril 208L" : o.category === "transmision" ? "Transmisión/Caja" : "Motor Bidón/Otro",
+    Ultima_Carga: o.lastRestockDate || "Sin compra en período",
+    Factura_Ultima_Carga: o.lastRestockInvoice || "-",
+    Litros_Cargados: o.lastRestockQty || 0,
+    Consumo_Desde_Carga_L: o.kardexNetSinceRestock || o.otsExactQtySinceRestock,
+    OTs_Desde_Carga: o.otsCountSinceRestock,
+    Ritmo_Diario_L: o.dailyRateSinceRestock,
+    Stock_Sistema: o.stockActual,
+    Fugas_Sin_Rebaje_L: o.fugasLitrosNoRebajados,
+    Stock_Ajustado_Real: o.stockAjustadoPorFugas,
+    Autonomia_Estimada_Dias: o.estimatedDaysLeft ?? "-",
+    Costo_Desde_Carga: o.costSinceRestock,
+    Venta_Desde_Carga: o.saleSinceRestock,
+    Margen_Desde_Carga: o.marginSinceRestock,
+    Margen_Pct: o.marginPctSinceRestock,
+    Consumo_Periodo_Completo_L: o.otsExactQtyFull || o.kardexNetFull,
+    Venta_Periodo_Completo: o.saleFull,
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(oilRows), "Consumo_Por_Aceite");
+
+  // Sheet 3: Ciclos por Barril 208L
+  if (report.barrelCycles.length > 0) {
+    const cycleRows = report.barrelCycles.map((c) => ({
+      Codigo: c.oilCode,
+      Aceite: c.oilName,
+      Ciclo: `Barril #${c.cycleNumber}${c.isCurrent ? " (Actual)" : ""}`,
+      Fecha_Carga: c.startDate,
+      Fecha_Cierre: c.endDate,
+      Factura: c.invoice,
+      Litros_Cargados: c.loadedQty,
+      Consumo_Neto_Kardex_L: c.consumedNet,
+      Salidas_OT: c.salidasCount,
+      Duracion_Dias: c.days,
+      Ritmo_Litros_Dia: c.dailyRate,
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cycleRows), "Ciclos_Barriles");
+  }
+
+  // Sheet 4: Auditoría de Anomalías
+  const auditRows = report.auditIssues.map((a) => ({
+    Severidad: a.severity.toUpperCase(),
+    Tipo: a.type,
+    Codigo: a.code || "-",
+    Folio_OT: a.folio || "-",
+    Fecha: a.date || "-",
+    Impacto_Litros: a.impactLiters ?? 0,
+    Impacto_Venta_CLP: a.impactMoney ?? 0,
+    Hallazgo: a.title,
+    Detalle: a.detail,
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(auditRows), "Auditoria_Anomalias");
+
+  // Sheet 5: Detalle OTs Limpio
+  const filteredOrders =
+    scope === "since_restock"
+      ? report.orders.filter((o) => o.inSinceLastRestock || o.isManual)
+      : report.orders;
+  const orderRows = filteredOrders.map((o) => ({
+    Folio: o.folio,
+    Fecha: o.date,
+    Codigo: o.code,
+    Aceite_Normalizado: o.cleanName,
+    Nombre_Original_OT: o.rawName,
+    Manual_Cod0: o.isManual ? "SI" : "NO",
+    Rebajado_Bodega: o.rebajado,
+    Cant_Columna_Original: o.qtyColumn,
+    Cant_Real_Corregida: o.exactQty,
+    Redondeo_Corregido: o.wasRounded ? "SI" : "NO",
+    Marca_Vehiculo: o.brand,
+    Modelo: o.model,
+    Patente: o.plate,
+    Costo_Unitario: o.unitCost,
+    Total_Costo: o.totalCost,
+    Total_Venta: o.totalSale,
+    Margen: o.margin,
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(orderRows), "Detalle_OTs_Limpio");
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(wb, `QM_Consumo_Aceites_${stamp}.xlsx`);
+}
+
+// ============================================================================
+// Anonymous Demo Report (Safe for public repo — zero real client data)
+// ============================================================================
+
+export function createDemoOilReport(): OilAnalyticsReport {
+  return {
+    isDemo: true,
+    loadedFiles: {},
+    dateRange: { from: "05-01-2026", to: "09-12-2026", totalDays: 338 },
+    oils: [
+      {
+        code: "5W30-DEMO",
+        name: "ACEITE SINTÉTICO 5W30 BARRIL 208LT (DEMO)",
+        cleanName: "Aceite Sintético 5W30 · Barril 208L (Demo)",
+        category: "motor_barril",
+        isBarrel208: true,
+        stockActual: 24.5,
+        stockCritico: 20,
+        stockAjustadoPorFugas: 13.5,
+        fugasLitrosNoRebajados: 11,
+        unitCostCatalog: 5400,
+        unitSaleCatalog: 9900,
+        hasRestockInPeriod: true,
+        restockCount: 5,
+        lastRestockDate: "20-10-2026",
+        lastRestockTs: new Date("2026-10-20T10:00:00").getTime(),
+        lastRestockQty: 208,
+        lastRestockInvoice: "DEMO-501",
+        kardexNetSinceRestock: 188.5,
+        kardexSalidasSinceRestock: 196.5,
+        kardexDevolucionesSinceRestock: 8,
+        otsCountSinceRestock: 34,
+        otsExactQtySinceRestock: 188.5,
+        otsRoundedQtySinceRestock: 190,
+        costSinceRestock: 1017900,
+        saleSinceRestock: 1612000,
+        marginSinceRestock: 594100,
+        marginPctSinceRestock: 36.9,
+        daysSinceRestock: 50,
+        dailyRateSinceRestock: 3.77,
+        estimatedDaysLeft: 6,
+        kardexNetFull: 1042,
+        otsCountFull: 190,
+        otsExactQtyFull: 1042,
+        otsRoundedQtyFull: 1054,
+        costFull: 5020000,
+        saleFull: 8850000,
+        marginFull: 3830000,
+        marginPctFull: 43.3,
+        discrepancyCountSinceRestock: 0,
+      },
+      {
+        code: "10W40-DEMO",
+        name: "ACEITE SEMISINTÉTICO 10W40 BARRIL 208LT (DEMO)",
+        cleanName: "Aceite Semisintético 10W40 · Barril 208L (Demo)",
+        category: "motor_barril",
+        isBarrel208: true,
+        stockActual: 176.0,
+        stockCritico: 20,
+        stockAjustadoPorFugas: 176.0,
+        fugasLitrosNoRebajados: 0,
+        unitCostCatalog: 3800,
+        unitSaleCatalog: 7100,
+        hasRestockInPeriod: true,
+        restockCount: 1,
+        lastRestockDate: "15-08-2026",
+        lastRestockTs: new Date("2026-08-15T10:00:00").getTime(),
+        lastRestockQty: 208,
+        lastRestockInvoice: "DEMO-312",
+        kardexNetSinceRestock: 36.0,
+        kardexSalidasSinceRestock: 36.0,
+        kardexDevolucionesSinceRestock: 0,
+        otsCountSinceRestock: 6,
+        otsExactQtySinceRestock: 36.0,
+        otsRoundedQtySinceRestock: 36.0,
+        costSinceRestock: 136800,
+        saleSinceRestock: 221000,
+        marginSinceRestock: 84200,
+        marginPctSinceRestock: 38.1,
+        daysSinceRestock: 116,
+        dailyRateSinceRestock: 0.31,
+        estimatedDaysLeft: 567,
+        kardexNetFull: 162,
+        otsCountFull: 28,
+        otsExactQtyFull: 162,
+        otsRoundedQtyFull: 163,
+        costFull: 560000,
+        saleFull: 1020000,
+        marginFull: 460000,
+        marginPctFull: 45.1,
+        discrepancyCountSinceRestock: 0,
+      },
+      {
+        code: "75W90-DEMO",
+        name: "ACEITE TRANSMISIÓN 75W90 (DEMO)",
+        cleanName: "Aceite Transmisión 75W90 (Demo)",
+        category: "transmision",
+        isBarrel208: false,
+        stockActual: -14.5,
+        stockCritico: 2,
+        stockAjustadoPorFugas: -14.5,
+        fugasLitrosNoRebajados: 0,
+        unitCostCatalog: 9800,
+        unitSaleCatalog: 16500,
+        hasRestockInPeriod: true,
+        restockCount: 1,
+        lastRestockDate: "12-05-2026",
+        lastRestockTs: new Date("2026-05-12T10:00:00").getTime(),
+        lastRestockQty: 5,
+        lastRestockInvoice: "DEMO-118",
+        kardexNetSinceRestock: 16.5,
+        kardexSalidasSinceRestock: 16.5,
+        kardexDevolucionesSinceRestock: 0,
+        otsCountSinceRestock: 5,
+        otsExactQtySinceRestock: 16.5,
+        otsRoundedQtySinceRestock: 17,
+        costSinceRestock: 161700,
+        saleSinceRestock: 272250,
+        marginSinceRestock: 110550,
+        marginPctSinceRestock: 40.6,
+        daysSinceRestock: 211,
+        dailyRateSinceRestock: 0.08,
+        estimatedDaysLeft: null,
+        kardexNetFull: 21.5,
+        otsCountFull: 7,
+        otsExactQtyFull: 21.5,
+        otsRoundedQtyFull: 22,
+        costFull: 210000,
+        saleFull: 354000,
+        marginFull: 144000,
+        marginPctFull: 40.7,
+        discrepancyCountSinceRestock: 0,
+      },
+    ],
+    barrelCycles: [
+      { oilCode: "5W30-DEMO", oilName: "Aceite Sintético 5W30 · Barril 208L (Demo)", cycleNumber: 1, startDate: "18-01-2026", endDate: "22-02-2026", invoice: "DEMO-101", loadedQty: 208, consumedNet: 210.5, salidasCount: 42, days: 35, dailyRate: 6.01, isCurrent: false },
+      { oilCode: "5W30-DEMO", oilName: "Aceite Sintético 5W30 · Barril 208L (Demo)", cycleNumber: 2, startDate: "22-02-2026", endDate: "28-04-2026", invoice: "DEMO-204", loadedQty: 208, consumedNet: 194.0, salidasCount: 36, days: 65, dailyRate: 2.98, isCurrent: false },
+      { oilCode: "5W30-DEMO", oilName: "Aceite Sintético 5W30 · Barril 208L (Demo)", cycleNumber: 3, startDate: "28-04-2026", endDate: "25-06-2026", invoice: "DEMO-309", loadedQty: 208, consumedNet: 216.2, salidasCount: 40, days: 58, dailyRate: 3.73, isCurrent: false },
+      { oilCode: "5W30-DEMO", oilName: "Aceite Sintético 5W30 · Barril 208L (Demo)", cycleNumber: 4, startDate: "25-06-2026", endDate: "20-10-2026", invoice: "DEMO-415", loadedQty: 208, consumedNet: 201.8, salidasCount: 38, days: 117, dailyRate: 1.72, isCurrent: false },
+      { oilCode: "5W30-DEMO", oilName: "Aceite Sintético 5W30 · Barril 208L (Demo)", cycleNumber: 5, startDate: "20-10-2026", endDate: "09-12-2026", invoice: "DEMO-501", loadedQty: 208, consumedNet: 188.5, salidasCount: 34, days: 50, dailyRate: 3.77, isCurrent: true },
+    ],
+    monthlySeries: [
+      { monthKey: "2026-07", monthLabel: "Jul 26", oilCode: "5W30-DEMO", oilName: "Aceite Sintético 5W30 · Barril 208L (Demo)", liters: 92, ots: 18, cost: 432400, sale: 787000, margin: 354600, avgUnitCost: 4700, avgUnitSale: 8550, marginPct: 45.1 },
+      { monthKey: "2026-08", monthLabel: "Ago 26", oilCode: "5W30-DEMO", oilName: "Aceite Sintético 5W30 · Barril 208L (Demo)", liters: 108, ots: 21, cost: 534600, sale: 923400, margin: 388800, avgUnitCost: 4950, avgUnitSale: 8550, marginPct: 42.1 },
+      { monthKey: "2026-09", monthLabel: "Sep 26", oilCode: "5W30-DEMO", oilName: "Aceite Sintético 5W30 · Barril 208L (Demo)", liters: 116.5, ots: 22, cost: 611625, sale: 996075, margin: 384450, avgUnitCost: 5250, avgUnitSale: 8550, marginPct: 38.6 },
+      { monthKey: "2026-10", monthLabel: "Oct 26", oilCode: "5W30-DEMO", oilName: "Aceite Sintético 5W30 · Barril 208L (Demo)", liters: 124, ots: 24, cost: 669600, sale: 1060200, margin: 390600, avgUnitCost: 5400, avgUnitSale: 8550, marginPct: 36.8 },
+      { monthKey: "2026-11", monthLabel: "Nov 26", oilCode: "5W30-DEMO", oilName: "Aceite Sintético 5W30 · Barril 208L (Demo)", liters: 138.5, ots: 26, cost: 747900, sale: 1184175, margin: 436275, avgUnitCost: 5400, avgUnitSale: 8550, marginPct: 36.8 },
+      { monthKey: "2026-12", monthLabel: "Dic 26", oilCode: "5W30-DEMO", oilName: "Aceite Sintético 5W30 · Barril 208L (Demo)", liters: 42, ots: 8, cost: 226800, sale: 359100, margin: 132300, avgUnitCost: 5400, avgUnitSale: 8550, marginPct: 36.8 },
+      { monthKey: "2026-09", monthLabel: "Sep 26", oilCode: "10W40-DEMO", oilName: "Aceite Semisintético 10W40 · Barril 208L (Demo)", liters: 14, ots: 2, cost: 53200, sale: 86000, margin: 32800, avgUnitCost: 3800, avgUnitSale: 6142, marginPct: 38.1 },
+      { monthKey: "2026-11", monthLabel: "Nov 26", oilCode: "10W40-DEMO", oilName: "Aceite Semisintético 10W40 · Barril 208L (Demo)", liters: 22, ots: 4, cost: 83600, sale: 135000, margin: 51400, avgUnitCost: 3800, avgUnitSale: 6136, marginPct: 38.1 },
+    ],
+    orders: [
+      { id: "demo-1", folio: "4201", date: "04-12-2026", ts: new Date("2026-12-04").getTime(), monthKey: "2026-12", client: "Cliente Demo A", plate: "DEMO-01", brand: "HYUNDAI", model: "TUCSON", year: "2022", code: "5W30-DEMO", rawName: "ACEITE SINTÉTICO 5W30 BARRIL 208LT (DEMO)", cleanName: "Aceite Sintético 5W30 · Barril 208L (Demo)", qtyColumn: 5, exactQty: 4.5, wasRounded: true, unitCost: 5400, totalCost: 24300, unitSale: 8550, totalSale: 38475, margin: 14175, rebajado: "SI", isManual: false, inSinceLastRestock: true, suspectedTargetCode: null },
+      { id: "demo-2", folio: "4188", date: "01-12-2026", ts: new Date("2026-12-01").getTime(), monthKey: "2026-12", client: "Cliente Demo B", plate: "DEMO-02", brand: "TOYOTA", model: "HILUX", year: "2021", code: "5W30-DEMO", rawName: "ACEITE SINTÉTICO 5W30 BARRIL 208LT (DEMO)", cleanName: "Aceite Sintético 5W30 · Barril 208L (Demo)", qtyColumn: 7, exactQty: 6.5, wasRounded: true, unitCost: 5400, totalCost: 35100, unitSale: 8550, totalSale: 55575, margin: 20475, rebajado: "SI", isManual: false, inSinceLastRestock: true, suspectedTargetCode: null },
+      { id: "demo-3", folio: "4170", date: "26-11-2026", ts: new Date("2026-11-26").getTime(), monthKey: "2026-11", client: "Cliente Demo C", plate: "DEMO-03", brand: "PEUGEOT", model: "2008", year: "2024", code: "0", rawName: "ACEITE 5W30 DIGITADO MANUAL (DEMO)", cleanName: "ACEITE 5W30 DIGITADO MANUAL (DEMO)", qtyColumn: 5, exactQty: 5, wasRounded: false, unitCost: 5400, totalCost: 27000, unitSale: 8550, totalSale: 42750, margin: 15750, rebajado: "SI", isManual: true, inSinceLastRestock: true, suspectedTargetCode: "5W30-DEMO" },
+      { id: "demo-4", folio: "4169", date: "25-11-2026", ts: new Date("2026-11-25").getTime(), monthKey: "2026-11", client: "Cliente Demo D", plate: "DEMO-04", brand: "NISSAN", model: "NAVARA", year: "2020", code: "10W40-DEMO", rawName: "ACEITE SEMISINTÉTICO 10W40 BARRIL 208LT (DEMO)", cleanName: "Aceite Semisintético 10W40 · Barril 208L (Demo)", qtyColumn: 7, exactQty: 7, wasRounded: false, unitCost: 3800, totalCost: 26600, unitSale: 6140, totalSale: 42980, margin: 16380, rebajado: "SI", isManual: false, inSinceLastRestock: true, suspectedTargetCode: null },
+    ],
+    auditIssues: [
+      {
+        id: "demo-audit-1",
+        severity: "critical",
+        type: "manual_typo",
+        folio: "4170",
+        date: "26-11-2026",
+        code: "5W30-DEMO",
+        impactLiters: 5,
+        impactMoney: 42750,
+        title: "Ejemplo de aceite digitado a mano (Cod = 0)",
+        detail: "Carga tus 3 CSV reales de Gestión Taller (productos.csv, movimientos.csv y gastos.csv) para auditar automáticamente los typos, OTs sin rebaje y el consumo real desde la última carga de cada barril.",
+      },
+      {
+        id: "demo-audit-2",
+        severity: "info",
+        type: "rounding_bug",
+        impactLiters: 1.5,
+        title: "Ejemplo de corrección automática de redondeo",
+        detail: "El motor reconstruye los decimales reales (ej. 4,5 L o 6,5 L) desde Total Costo / Valor Costo para cuadrar al 100% con el Kardex.",
+      },
+    ],
+    summary: {
+      totalActiveOils: 3,
+      totalLitersSinceRestock: 241.0,
+      totalLitersFullPeriod: 1225.5,
+      totalSaleSinceRestock: 2105250,
+      totalCostSinceRestock: 1316400,
+      totalSaleFullPeriod: 10224000,
+      totalCostFullPeriod: 5790000,
+      totalManualEntries: 1,
+      totalNotDeductedLiters: 11,
+      totalRoundingInflationLiters: 12,
+      totalNotDeductedRows: 1,
+      totalRoundingRows: 14,
+    },
+  };
+}
