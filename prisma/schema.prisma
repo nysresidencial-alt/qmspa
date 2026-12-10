@@ -93,3 +93,13 @@ model ShowcaseCard {
   sortOrder Int      @default(0)
   updatedAt DateTime @updatedAt
 }
+
+model BiReportSnapshot {
+  id          String   @id @default(cuid())
+  reportKey   String   @unique
+  title       String
+  payload     Json
+  publishedBy String
+  publishedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

@@ -57,6 +57,7 @@ interface LoadedDataset {
 interface AdminGerenciaReportsProps {
   liveAppointmentsCount: number;
   liveAppointmentsEstimatedRevenue: number;
+  canUploadData: boolean;
 }
 
 const CHART_COLORS = [
@@ -153,6 +154,7 @@ function formatCompactAxis(val: number): string {
 export function AdminGerenciaReports({
   liveAppointmentsCount,
   liveAppointmentsEstimatedRevenue,
+  canUploadData,
 }: AdminGerenciaReportsProps) {
   const [reportView, setReportView] = useState<"oils" | "studio">("oils");
   const [datasets, setDatasets] = useState<LoadedDataset[]>([DEMO_DATASET]);
@@ -621,9 +623,14 @@ export function AdminGerenciaReports({
     return rows[0] ? Object.keys(rows[0]) : [];
   }, [datasets, joinRightId]);
 
+  // Gerencia role is strictly read-only: visualize published reports & download exports (no Excel upload studio)
+  if (!canUploadData) {
+    return <AdminOilReports canUploadData={false} />;
+  }
+
   return (
     <div className="space-y-6">
-      {/* ==================== REPORT MODULE SWITCHER ==================== */}
+      {/* ==================== REPORT MODULE SWITCHER (SUPER ADMIN ONLY) ==================== */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
         <div className="inline-flex p-1 rounded-full bg-[#f1f5f9] dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] shadow-xs self-start">
           {[
@@ -659,13 +666,13 @@ export function AdminGerenciaReports({
 
         <span className="text-[11px] font-medium text-[#64748b] dark:text-[#94a3b8]">
           {reportView === "oils"
-            ? "Módulo especializado · Gestión Taller (productos, movimientos y gastos)"
-            : "Explorador multipropósito para cualquier planilla Excel o cruce libre"}
+            ? "Super Admin · Sube y publica los CSV de Gestión Taller para Gerencia"
+            : "Super Admin · Explorador multipropósito para otras planillas Excel"}
         </span>
       </div>
 
       {reportView === "oils" ? (
-        <AdminOilReports />
+        <AdminOilReports canUploadData={true} />
       ) : (
         <div className="space-y-8">
       {/* ==================== HEADER & PRIMARY ACTIONS ==================== */}

@@ -63,13 +63,40 @@ import {
   computePeriodComparison,
   exportOilReportToExcel,
   exportOilOrdersToCsv,
-  createDemoOilReport,
 } from "@/lib/oilAnalytics";
+import {
+  getPublishedOilReportAction,
+  savePublishedOilReportAction,
+  deletePublishedOilReportAction,
+} from "@/app/actions/reports";
 import { AnimatedNumber } from "@/components/oil/AnimatedNumber";
 import { LiquidOilGauge } from "@/components/oil/LiquidOilGauge";
 import { OilDashboardSkeleton } from "@/components/oil/OilDashboardSkeleton";
 
-const STORAGE_KEY = "qm_gerencia_oil_report_v2";
+const EMPTY_REPORT: OilAnalyticsReport = {
+  isDemo: false,
+  loadedFiles: {},
+  dateRange: { from: "-", to: "-", fromIso: "2026-01-01", toIso: "2026-01-01", totalDays: 1 },
+  oils: [],
+  barrelCycles: [],
+  monthlySeries: [],
+  orders: [],
+  auditIssues: [],
+  summary: {
+    totalActiveOils: 0,
+    totalLitersSinceRestock: 0,
+    totalLitersFullPeriod: 0,
+    totalSaleSinceRestock: 0,
+    totalCostSinceRestock: 0,
+    totalSaleFullPeriod: 0,
+    totalCostFullPeriod: 0,
+    totalManualEntries: 0,
+    totalNotDeductedLiters: 0,
+    totalRoundingInflationLiters: 0,
+    totalNotDeductedRows: 0,
+    totalRoundingRows: 0,
+  },
+};
 
 // Strict QM Telemetry Palette: Green predominant for consumption, QM Cyan for brand, Charcoal/Slate neutral. ZERO orange/amber.
 const DONUT_COLORS = [
@@ -178,7 +205,7 @@ function CardCaption({ text }: { text: string }) {
   );
 }
 
-export function AdminOilReports() {
+export function AdminOilReports({ canUploadData }: { canUploadData: boolean }) {
   const prefersReduced = useReducedMotion();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -188,11 +215,19 @@ export function AdminOilReports() {
     gastos?: { fileName: string; table: RawCsvTable };
   }>({});
 
-  const [report, setReport] = useState<OilAnalyticsReport>(() => createDemoOilReport());
+  const [publishedReport, setPublishedReport] = useState<OilAnalyticsReport | null>(null);
+  const [publishedMeta, setPublishedMeta] = useState<{
+    publishedBy: string;
+    publishedAt: string;
+  } | null>(null);
+  const [isLoadingInitial, setIsLoadingInitial] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  const report = publishedReport ?? EMPTY_REPORT;
 
   // Global synchronized filters (persisted in URL search params)
   const [scope, setScope] = useState<"since_restock" | "full_period" | "custom">("since_restock");
@@ -223,19 +258,22 @@ export function AdminOilReports() {
   const [pageSize, setPageSize] = useState<number>(10);
   const [orderPage, setOrderPage] = useState(1);
 
-  // Restore saved report from localStorage + initial filters from URL query params
+  // Load latest published report from Supabase PostgreSQL + restore URL filters
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as OilAnalyticsReport;
-        if (parsed && Array.isArray(parsed.oils) && !parsed.isDemo) {
-          setReport(parsed);
-        }
+    let active = true;
+    (async () => {
+      setIsLoadingInitial(true);
+      const res = await getPublishedOilReportAction();
+      if (!active) return;
+      if (res.success && res.data) {
+        setPublishedReport(res.data.report);
+        setPublishedMeta({
+          publishedBy: res.data.publishedBy,
+          publishedAt: res.data.publishedAt,
+        });
       }
-    } catch {
-      // Ignore storage read errors
-    }
+      setIsLoadingInitial(false);
+    })();
 
     try {
       const params = new URLSearchParams(window.location.search);
@@ -253,6 +291,10 @@ export function AdminOilReports() {
     } catch {
       // Ignore URL parse issues
     }
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Sync active filters to URL query params cleanly without triggering page reload
@@ -289,7 +331,7 @@ export function AdminOilReports() {
   ]);
 
   const handleFiles = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
+    if (!canUploadData || !files || files.length === 0) return;
     setUploadError(null);
     setUploadNotice(null);
     setIsProcessing(true);
@@ -329,12 +371,9 @@ export function AdminOilReports() {
       return;
     }
 
-    // Small deliberate yield so the skeleton transition feels smooth without flashing
-    await new Promise((r) => setTimeout(r, prefersReduced ? 0 : 180));
-
     setLoadedRaw(nextRaw);
     const built = buildOilAnalyticsReport(nextRaw);
-    setReport(built);
+    setPublishedReport(built);
     setDateFrom(built.dateRange.fromIso);
     setDateTo(built.dateRange.toIso);
     setSelectedOilCode("ALL");
@@ -345,16 +384,25 @@ export function AdminOilReports() {
     setOrderPage(1);
     setIsProcessing(false);
 
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(built));
-    } catch {
-      // Ignore quota exceeded
-    }
+    // Publish directly to Supabase PostgreSQL so Gerencia sees updated real data immediately
+    setIsPublishing(true);
+    const saveRes = await savePublishedOilReportAction(built);
+    setIsPublishing(false);
 
-    const msg = `Procesado: ${recognized.join(" · ")}.`;
-    setUploadNotice(
-      unknownFiles.length > 0 ? `${msg} (Ignorado: ${unknownFiles.join(", ")})` : msg
-    );
+    if (saveRes.success && saveRes.publishedBy && saveRes.publishedAt) {
+      setPublishedMeta({
+        publishedBy: saveRes.publishedBy,
+        publishedAt: saveRes.publishedAt,
+      });
+      const msg = `Publicado en Supabase para Gerencia: ${recognized.join(" · ")}.`;
+      setUploadNotice(
+        unknownFiles.length > 0 ? `${msg} (Ignorado: ${unknownFiles.join(", ")})` : msg
+      );
+    } else {
+      setUploadError(
+        saveRes.error || "Los datos se procesaron localmente pero no se pudieron guardar en Supabase."
+      );
+    }
   };
 
   const resetAllFilters = useCallback(() => {
@@ -372,22 +420,19 @@ export function AdminOilReports() {
     setOrderPage(1);
   }, [report.dateRange.fromIso, report.dateRange.toIso]);
 
-  const handleResetDemo = () => {
-    setLoadedRaw({});
-    const demo = createDemoOilReport();
-    setReport(demo);
-    setSelectedOilCode("ALL");
-    setSelectedViscosity("ALL");
-    setSelectedOilBrand("ALL");
-    setSelectedVehicleBrand("ALL");
-    setSelectedClient("ALL");
-    setUploadNotice(null);
-    setUploadError(null);
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Ignore
+  const handleClearPublished = async () => {
+    if (!canUploadData) return;
+    if (!confirm("¿Seguro que deseas eliminar el reporte publicado para Gerencia?")) return;
+    const res = await deletePublishedOilReportAction();
+    if (!res.success) {
+      setUploadError(res.error || "No se pudo eliminar el reporte.");
+      return;
     }
+    setLoadedRaw({});
+    setPublishedReport(null);
+    setPublishedMeta(null);
+    setUploadNotice("Reporte eliminado de Supabase.");
+    setUploadError(null);
   };
 
   // Dynamic filter option lists extracted strictly from real data
@@ -919,9 +964,70 @@ export function AdminOilReports() {
     );
   };
 
-  if (isProcessing) {
+  if (isLoadingInitial || isProcessing) {
     return <OilDashboardSkeleton />;
   }
+
+  // Empty state when no real report has been published to Supabase yet (zero fake Demo data)
+  if (!publishedReport) {
+    return (
+      <div className="rounded-[24px] bg-[var(--surface)] border border-[var(--line)] p-8 sm:p-12 shadow-xs text-center max-w-2xl mx-auto my-6 space-y-5">
+        <div className="relative h-12 w-32 mx-auto bg-white rounded-xl px-2.5 py-1.5 border border-[var(--line)]">
+          <Image src="/logo-qm.png" alt="Quality Maule SpA" fill sizes="128px" className="object-contain p-1" />
+        </div>
+        <div className="space-y-1.5">
+          <h2 className="text-xl font-black text-[var(--text)]">
+            {canUploadData
+              ? "Aún no hay un reporte de aceites publicado"
+              : "Reporte en preparación"}
+          </h2>
+          <p className="text-sm text-[var(--text-2)] max-w-md mx-auto">
+            {canUploadData
+              ? "Sube los 3 archivos CSV exportados de Gestión Taller (productos.csv, movimientos.csv y gastos.csv) para publicarlos en Supabase y habilitarlos a Gerencia."
+              : "El equipo de Informática (Super Admin) aún no ha publicado la última actualización de datos de consumo de aceites."}
+          </p>
+        </div>
+
+        {canUploadData && (
+          <div className="pt-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept=".csv,text/csv"
+              className="hidden"
+              onChange={(e) => {
+                handleFiles(e.target.files);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-2 h-11 px-6 rounded-full text-xs font-bold uppercase tracking-wider text-white bg-[#009fe3] hover:bg-[#0088c6] shadow-md shadow-[#009fe3]/25 transition-all cursor-pointer"
+            >
+              <Upload className="w-4 h-4" />
+              <span>Cargar y Publicar CSVs</span>
+            </button>
+            {uploadError && (
+              <p className="mt-3 text-xs font-semibold text-red-600 dark:text-red-400">{uploadError}</p>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const publishedDateFormatted = publishedMeta?.publishedAt
+    ? new Date(publishedMeta.publishedAt).toLocaleString("es-CL", {
+        timeZone: "America/Santiago",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
 
   const cardMotion = (delay = 0) =>
     prefersReduced
@@ -959,16 +1065,17 @@ export function AdminOilReports() {
                   <Activity className="w-3 h-3" />
                   <span>Telemetría de Lubricantes · QM SpA</span>
                 </span>
-                <span
-                  className={`inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                    report.isDemo
-                      ? "bg-[var(--surface-3)] text-[var(--text-2)]"
-                      : "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
-                  }`}
-                >
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400">
                   <Calendar className="w-3 h-3" />
-                  <span>{report.isDemo ? `Demo · ${activePeriodText}` : activePeriodText}</span>
+                  <span>{activePeriodText}</span>
                 </span>
+                {publishedDateFormatted && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[var(--surface-2)] text-[var(--text-2)] border border-[var(--line)]">
+                    <span>
+                      {canUploadData ? "Publicado" : "Solo lectura · Actualizado"}: {publishedDateFormatted}
+                    </span>
+                  </span>
+                )}
               </div>
               <h1 className="text-lg sm:text-2xl font-black text-[var(--text)] tracking-tight mt-1">
                 Reporte de Consumo de Aceite y Control de Barriles
@@ -978,25 +1085,30 @@ export function AdminOilReports() {
 
           {/* Primary Compact Actions */}
           <div className="flex flex-wrap items-center gap-2 print:hidden">
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept=".csv,text/csv"
-              className="hidden"
-              onChange={(e) => {
-                handleFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] shadow-sm shadow-[#009fe3]/25 transition-all cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>Cargar CSVs</span>
-            </button>
+            {canUploadData && (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept=".csv,text/csv"
+                  className="hidden"
+                  onChange={(e) => {
+                    handleFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={isPublishing}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] shadow-sm shadow-[#009fe3]/25 transition-all disabled:opacity-50 cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{isPublishing ? "Publicando..." : "Actualizar CSVs"}</span>
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={() => exportOilReportToExcel(report, scope === "since_restock" ? "since_restock" : "full_period", processedOrders)}
@@ -1022,12 +1134,12 @@ export function AdminOilReports() {
               <Printer className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">PDF</span>
             </button>
-            {!report.isDemo && (
+            {canUploadData && (
               <button
                 type="button"
-                onClick={handleResetDemo}
+                onClick={handleClearPublished}
                 className="inline-flex items-center justify-center w-9 h-9 rounded-full text-[var(--text-2)] hover:text-red-500 bg-[var(--surface-2)] border border-[var(--line)] transition-all cursor-pointer"
-                title="Limpiar datos cargados localmente"
+                title="Eliminar reporte publicado"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -1035,56 +1147,58 @@ export function AdminOilReports() {
           </div>
         </div>
 
-        {/* Sleek Inline Dropzone Strip */}
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setIsDragging(false);
-            handleFiles(e.dataTransfer.files);
-          }}
-          onClick={() => fileInputRef.current?.click()}
-          className={`mt-4 rounded-[14px] border border-dashed px-3.5 py-2.5 transition-all cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-2.5 print:hidden ${
-            isDragging
-              ? "border-[#009fe3] bg-[#009fe3]/10"
-              : "border-[var(--line-strong)] bg-[var(--surface-2)] hover:border-[#009fe3]"
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <FileSpreadsheet className="w-4 h-4 text-[#009fe3] shrink-0" />
-            <p className="text-xs text-[var(--text-2)]">
-              <strong className="text-[var(--text)]">Arrastra los 3 CSV de Gestión Taller</strong>{" "}
-              (detección automática y cálculo local privado).
-            </p>
+        {/* Sleek Inline Dropzone Strip (STRICTLY SUPER ADMIN ONLY) */}
+        {canUploadData && (
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              handleFiles(e.dataTransfer.files);
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            className={`mt-4 rounded-[14px] border border-dashed px-3.5 py-2.5 transition-all cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-2.5 print:hidden ${
+              isDragging
+                ? "border-[#009fe3] bg-[#009fe3]/10"
+                : "border-[var(--line-strong)] bg-[var(--surface-2)] hover:border-[#009fe3]"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <FileSpreadsheet className="w-4 h-4 text-[#009fe3] shrink-0" />
+              <p className="text-xs text-[var(--text-2)]">
+                <strong className="text-[var(--text)]">Super Admin: arrastra los 3 CSV de Gestión Taller</strong>{" "}
+                para actualizar y publicar automáticamente los datos que visualiza Gerencia.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { key: "productos", label: "productos.csv", file: report.loadedFiles.productos },
+                { key: "movimientos", label: "movimientos.csv", file: report.loadedFiles.movimientos },
+                { key: "gastos", label: "gastos.csv", file: report.loadedFiles.gastos },
+              ].map((slot) => (
+                <span
+                  key={slot.key}
+                  className={`inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border ${
+                    slot.file
+                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25"
+                      : "bg-[var(--surface)] text-[var(--text-3)] border-[var(--line)]"
+                  }`}
+                >
+                  {slot.file ? (
+                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                  ) : (
+                    <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
+                  )}
+                  <span>{slot.file || slot.label}</span>
+                </span>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { key: "productos", label: "productos.csv", file: report.loadedFiles.productos },
-              { key: "movimientos", label: "movimientos.csv", file: report.loadedFiles.movimientos },
-              { key: "gastos", label: "gastos.csv", file: report.loadedFiles.gastos },
-            ].map((slot) => (
-              <span
-                key={slot.key}
-                className={`inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border ${
-                  slot.file
-                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25"
-                    : "bg-[var(--surface)] text-[var(--text-3)] border-[var(--line)]"
-                }`}
-              >
-                {slot.file ? (
-                  <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                ) : (
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
-                )}
-                <span>{slot.file || slot.label}</span>
-              </span>
-            ))}
-          </div>
-        </div>
+        )}
 
         <AnimatePresence>
           {uploadNotice && (

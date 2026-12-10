@@ -611,6 +611,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
           <AdminGerenciaReports
             liveAppointmentsCount={liveAppointmentsCount}
             liveAppointmentsEstimatedRevenue={liveAppointmentsEstimatedRevenue}
+            canUploadData={isSuperAdmin}
           />
         )}
 
