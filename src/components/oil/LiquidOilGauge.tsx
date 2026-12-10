@@ -5,31 +5,25 @@ import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
 import { AnimatedNumber } from "./AnimatedNumber";
 
 export interface LiquidOilGaugeProps {
-  /** Label shown above or below the gauge */
   label: string;
-  /** Product code */
   code: string;
-  /** Real remaining liters in inventory (can be negative if un-restocked) */
+  /** Display liters in inventory (includes any post-catalog restock). Can be negative if un-restocked. */
   remainingLiters: number;
   /** Real capacity in liters ONLY when defined by data (e.g. 208L barrel). Null if unknown. */
   capacityLiters: number | null;
-  /** Real liters consumed since last restock */
-  consumedSinceRestock: number;
-  /** Last restock date label or null */
+  /** Real OT liters consumed in active window */
+  consumedLiters: number;
+  /** Label for consumed metric (e.g. "Consumido" or "Barril ant.") */
+  consumedLabel?: string;
   lastRestockDate: string | null;
-  /** Last restock invoice or null */
   lastRestockInvoice: string | null;
-  /** Daily consumption rate in L/day */
   dailyRate: number;
-  /** Estimated days of autonomy (null if unavailable) */
   estimatedDaysLeft: number | null;
-  /** Liters sold without stock deduction (leakage) */
   leakageLiters?: number;
-  /** Visual color theme: emerald (primary consumption/healthy) or cyan (QM brand) */
+  stockNote?: string | null;
+  prevBarrelNote?: string | null;
   tone?: "emerald" | "cyan";
-  /** Click handler to filter dashboard to this oil */
   onSelect?: () => void;
-  /** Whether this gauge is currently selected as a filter */
   isSelected?: boolean;
 }
 
@@ -38,12 +32,15 @@ export function LiquidOilGauge({
   code,
   remainingLiters,
   capacityLiters,
-  consumedSinceRestock,
+  consumedLiters,
+  consumedLabel = "Consumido",
   lastRestockDate,
   lastRestockInvoice,
   dailyRate,
   estimatedDaysLeft,
   leakageLiters = 0,
+  stockNote = null,
+  prevBarrelNote = null,
   tone = "emerald",
   onSelect,
   isSelected = false,
@@ -52,49 +49,53 @@ export function LiquidOilGauge({
   const prefersReduced = useReducedMotion();
   const [hovered, setHovered] = useState(false);
 
-  // Honest percentage calculation: ONLY when real capacity exists
+  const isNegative = remainingLiters < 0;
+  const physicalDisplay = isNegative ? 0 : remainingLiters;
   const hasRealCapacity = capacityLiters !== null && capacityLiters > 0;
   const rawPct = hasRealCapacity
-    ? Math.max(0, Math.min(100, (Math.max(0, remainingLiters) / capacityLiters) * 100))
+    ? Math.max(0, Math.min(100, (physicalDisplay / capacityLiters) * 100))
     : null;
 
-  // Visual fill level (when no real capacity, keep calm 12% subtle bottom pool without claiming %)
-  const visualFillPct = rawPct !== null ? rawPct : remainingLiters > 0 ? 32 : 8;
-  const isCritical = remainingLiters <= 0 || (rawPct !== null && rawPct <= 15);
+  const visualFillPct = isNegative
+    ? 4
+    : rawPct !== null
+    ? rawPct
+    : physicalDisplay > 0
+    ? 36
+    : 4;
 
-  // Palette strictly follows QM rules: NO orange/amber!
-  // Emerald for healthy consumption/level, QM Cyan for secondary/brand, Red ONLY for critical alert
+  const isCritical = isNegative || physicalDisplay <= 0 || (rawPct !== null && rawPct <= 15);
+
   const palette = isCritical
     ? {
         top: "#f87171",
         mid: "#ef4444",
-        bottom: "#b91c1c",
-        backWave: "rgba(239, 68, 68, 0.35)",
-        ring: "border-red-500/40",
-        badgeBg: "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25",
-        badgeText: remainingLiters < 0 ? "Stock negativo" : "Nivel crítico",
+        bottom: "#dc2626",
+        backWave: "rgba(239, 68, 68, 0.28)",
+        dot: "bg-red-500",
+        statusText: "text-red-600 dark:text-red-400",
+        statusLabel: isNegative ? "Descuadre" : "Crítico",
       }
     : tone === "cyan"
     ? {
         top: "#38bdf8",
         mid: "#009fe3",
         bottom: "#0284c7",
-        backWave: "rgba(0, 159, 227, 0.30)",
-        ring: "border-[#009fe3]/35",
-        badgeBg: "bg-[#009fe3]/10 text-[#009fe3] dark:text-[#38bdf8] border-[#009fe3]/25",
-        badgeText: "Nivel óptimo",
+        backWave: "rgba(0, 159, 227, 0.25)",
+        dot: "bg-[#009fe3]",
+        statusText: "text-[#009fe3] dark:text-[#38bdf8]",
+        statusLabel: "Óptimo",
       }
     : {
         top: "#34d399",
         mid: "#10b981",
-        bottom: "#047857",
-        backWave: "rgba(16, 185, 129, 0.30)",
-        ring: "border-emerald-500/35",
-        badgeBg: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25",
-        badgeText: "Nivel operativo",
+        bottom: "#059669",
+        backWave: "rgba(16, 185, 129, 0.25)",
+        dot: "bg-emerald-500",
+        statusText: "text-emerald-600 dark:text-emerald-400",
+        statusLabel: "Operativo",
       };
 
-  // SVG viewport: 140 x 164 cylindrical tank / sight-glass silhouette
   const tankTopY = 18;
   const tankHeight = 128;
   const targetLiquidY = tankTopY + tankHeight * (1 - visualFillPct / 100);
@@ -107,32 +108,32 @@ export function LiquidOilGauge({
       onMouseLeave={() => setHovered(false)}
       onClick={onSelect}
       whileHover={prefersReduced ? undefined : { y: -2 }}
-      transition={{ duration: 0.2 }}
-      className={`relative group rounded-[20px] p-4 border transition-all cursor-pointer select-none bg-[var(--surface)] ${
+      transition={{ duration: 0.18 }}
+      className={`relative group rounded-2xl p-4 border transition-all cursor-pointer select-none bg-[var(--surface)] ${
         isSelected
-          ? "border-[#009fe3] ring-2 ring-[#009fe3]/20 shadow-md"
-          : "border-[var(--line)] hover:border-[#009fe3]/50 shadow-xs"
+          ? "border-[#009fe3] ring-2 ring-[#009fe3]/15"
+          : "border-[var(--line)] hover:border-[var(--line-strong)]"
       }`}
     >
-      {/* Top row: Code + Operational status pill */}
+      {/* Top quiet metadata bar */}
       <div className="flex items-center justify-between gap-2 mb-3">
-        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#2d3139] text-white dark:bg-[#1f2a3c] font-mono">
+        <span className="text-[11px] font-mono font-medium text-[var(--text-2)] tracking-tight">
           {code}
         </span>
-        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${palette.badgeBg}`}>
-          {palette.badgeText}
+        <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${palette.statusText}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${palette.dot}`} />
+          <span>{palette.statusLabel}</span>
         </span>
       </div>
 
-      {/* Main layout: Animated Liquid Tank SVG + Telemetry Metrics */}
+      {/* Tank SVG + Clean Metrics */}
       <div className="flex items-center gap-4">
-        {/* Animated Liquid Container SVG */}
-        <div className="relative w-[104px] h-[126px] shrink-0">
+        <div className="relative w-[92px] h-[112px] shrink-0">
           <svg
             viewBox="0 0 140 164"
             className="w-full h-full overflow-visible"
             role="img"
-            aria-label={`Nivel de ${label}: ${remainingLiters} litros`}
+            aria-label={`Nivel de ${label}: ${physicalDisplay} litros`}
           >
             <defs>
               <clipPath id={`tank-clip-${uid}`}>
@@ -146,32 +147,23 @@ export function LiquidOilGauge({
               </linearGradient>
 
               <linearGradient id={`glass-shine-${uid}`} x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.32" />
-                <stop offset="22%" stopColor="#ffffff" stopOpacity="0.06" />
-                <stop offset="85%" stopColor="#0f172a" stopOpacity="0.04" />
-                <stop offset="100%" stopColor="#0f172a" stopOpacity="0.12" />
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.26" />
+                <stop offset="24%" stopColor="#ffffff" stopOpacity="0.04" />
+                <stop offset="100%" stopColor="#0f172a" stopOpacity="0.08" />
               </linearGradient>
             </defs>
 
-            {/* Drum top cap detail */}
+            {/* Drum cap */}
             <rect
-              x="44"
-              y="7"
-              width="52"
-              height="9"
+              x="46"
+              y="8"
+              width="48"
+              height="8"
               rx="4"
               className="fill-[#cbd5e1] dark:fill-[#334155]"
             />
-            <rect
-              x="98"
-              y="10"
-              width="14"
-              height="6"
-              rx="2"
-              className="fill-[#94a3b8] dark:fill-[#475569]"
-            />
 
-            {/* Outer tank body */}
+            {/* Outer body */}
             <rect
               x="12"
               y="16"
@@ -179,11 +171,11 @@ export function LiquidOilGauge({
               height="132"
               rx="24"
               ry="24"
-              className="fill-[#f1f5f9] dark:fill-[#0d131d] stroke-[#cbd5e1] dark:stroke-[#2a3649]"
-              strokeWidth="2.5"
+              className="fill-[#f8fafc] dark:fill-[#0d131d] stroke-[#e2e8f0] dark:stroke-[#232f42]"
+              strokeWidth="2"
             />
 
-            {/* Liquid clipped inside tank */}
+            {/* Liquid */}
             <g clipPath={`url(#tank-clip-${uid})`}>
               <motion.g
                 initial={{ y: tankTopY + tankHeight }}
@@ -191,27 +183,23 @@ export function LiquidOilGauge({
                 transition={
                   prefersReduced
                     ? { duration: 0 }
-                    : { duration: 0.75, ease: [0.22, 1, 0.36, 1] }
+                    : { duration: 0.72, ease: [0.22, 1, 0.36, 1] }
                 }
               >
-                {/* Back subtle wave */}
                 <g className="animate-oil-wave-back">
                   <path
-                    d="M 0 0 Q 28 -7 56 0 T 112 0 T 168 0 T 224 0 T 280 0 V 150 H 0 Z"
+                    d="M 0 0 Q 28 -6 56 0 T 112 0 T 168 0 T 224 0 T 280 0 V 150 H 0 Z"
                     fill={palette.backWave}
                   />
                 </g>
-
-                {/* Front primary liquid wave */}
                 <g className="animate-oil-wave-front">
                   <path
-                    d="M 0 2 Q 28 8 56 2 T 112 2 T 168 2 T 224 2 T 280 2 V 150 H 0 Z"
+                    d="M 0 2 Q 28 7 56 2 T 112 2 T 168 2 T 224 2 T 280 2 V 150 H 0 Z"
                     fill={`url(#oil-grad-${uid})`}
                   />
                 </g>
               </motion.g>
 
-              {/* Sight-glass calibration ticks (25%, 50%, 75%) */}
               {[0.25, 0.5, 0.75].map((ratio) => {
                 const y = tankTopY + tankHeight * ratio;
                 return (
@@ -219,17 +207,16 @@ export function LiquidOilGauge({
                     key={ratio}
                     x1="18"
                     y1={y}
-                    x2="30"
+                    x2="28"
                     y2={y}
                     stroke="currentColor"
-                    strokeOpacity="0.28"
+                    strokeOpacity="0.22"
                     strokeWidth="1.5"
                     strokeLinecap="round"
                   />
                 );
               })}
 
-              {/* Glass reflection overlay */}
               <rect
                 x="14"
                 y="18"
@@ -240,117 +227,127 @@ export function LiquidOilGauge({
               />
             </g>
 
-            {/* Centered readout badge inside tank */}
+            {/* Centered readout pill */}
             <g>
               <rect
-                x="28"
+                x="26"
                 y="62"
-                width="84"
+                width="88"
                 height="40"
                 rx="11"
-                className="fill-white/88 dark:fill-[#090d12]/82"
+                className="fill-white/92 dark:fill-[#0b1018]/86"
               />
               <text
                 x="70"
                 y="81"
                 textAnchor="middle"
-                className="fill-[#0f172a] dark:fill-white font-black"
-                style={{ fontSize: "16px", fontVariantNumeric: "tabular-nums" }}
+                className="fill-[#0f172a] dark:fill-white font-bold"
+                style={{ fontSize: "15.5px", fontVariantNumeric: "tabular-nums" }}
               >
-                {rawPct !== null ? `${Math.round(rawPct)}%` : `${remainingLiters}L`}
+                {isNegative
+                  ? "0 L"
+                  : rawPct !== null
+                  ? `${Math.round(rawPct)}%`
+                  : `${physicalDisplay.toLocaleString("es-CL", { maximumFractionDigits: 1 })} L`}
               </text>
               <text
                 x="70"
                 y="95"
                 textAnchor="middle"
-                className="fill-[#475569] dark:fill-[#94a3b8] font-bold"
+                className="fill-[#64748b] dark:fill-[#94a3b8] font-medium"
                 style={{ fontSize: "9.5px" }}
               >
-                {rawPct !== null
-                  ? `${remainingLiters.toLocaleString("es-CL", { maximumFractionDigits: 1 })} / ${capacityLiters} L`
+                {isNegative
+                  ? `Sist. ${remainingLiters.toLocaleString("es-CL", { maximumFractionDigits: 1 })} L`
+                  : rawPct !== null
+                  ? `${physicalDisplay.toLocaleString("es-CL", { maximumFractionDigits: 1 })} / ${capacityLiters} L`
                   : "Sin cap. barril"}
               </text>
             </g>
           </svg>
         </div>
 
-        {/* Right Telemetry Stack */}
+        {/* Right clean data stack */}
         <div className="min-w-0 flex-1 space-y-2">
           <div>
             <h4
-              className="text-xs sm:text-sm font-extrabold text-[var(--text)] leading-snug line-clamp-2"
+              className="text-[13px] font-semibold text-[var(--text)] leading-snug line-clamp-2"
               title={label}
             >
               {label}
             </h4>
             <p className="text-[11px] text-[var(--text-2)] mt-0.5">
-              {lastRestockDate ? (
-                <>
-                  Carga: <strong className="text-[var(--text)]">{lastRestockDate}</strong>
-                </>
-              ) : (
-                "Sin factura de carga en rango"
-              )}
+              {lastRestockDate ? `Última carga: ${lastRestockDate}` : "Sin factura de compra"}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-[var(--line)]">
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--line)]">
             <div>
-              <span className="block text-[10px] font-bold uppercase text-[var(--text-3)]">
-                Consumido
-              </span>
-              <span className="text-sm font-black text-emerald-600 dark:text-emerald-400">
-                <AnimatedNumber value={consumedSinceRestock} decimals={1} suffix=" L" />
+              <span className="block text-[10px] text-[var(--text-3)]">{consumedLabel}</span>
+              <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                <AnimatedNumber value={consumedLiters} decimals={1} suffix=" L" />
               </span>
             </div>
             <div>
-              <span className="block text-[10px] font-bold uppercase text-[var(--text-3)]">
-                Autonomía
-              </span>
-              <span className="text-sm font-black text-[var(--text)]">
-                {estimatedDaysLeft !== null ? `~${estimatedDaysLeft} d` : "—"}
+              <span className="block text-[10px] text-[var(--text-3)]">Autonomía</span>
+              <span className="text-sm font-semibold text-[var(--text)] tabular-nums">
+                {estimatedDaysLeft !== null ? `~${estimatedDaysLeft} días` : "—"}
               </span>
             </div>
           </div>
 
-          <div className="text-[10.5px] text-[var(--text-2)] flex items-center justify-between">
-            <span>Ritmo: {dailyRate.toLocaleString("es-CL", { maximumFractionDigits: 2 })} L/día</span>
-            {leakageLiters > 0 && (
-              <span className="font-bold text-red-600 dark:text-red-400">
-                −{leakageLiters}L fuga
+          <div className="text-[11px] text-[var(--text-2)] flex items-center justify-between gap-2">
+            {prevBarrelNote ? (
+              <span className="truncate text-[var(--text-2)]" title={prevBarrelNote}>
+                {prevBarrelNote}
+              </span>
+            ) : isNegative ? (
+              <span className="text-red-600 dark:text-red-400 truncate">
+                Faltan facturas en sistema
+              </span>
+            ) : (
+              <span className="tabular-nums">
+                {dailyRate.toLocaleString("es-CL", { maximumFractionDigits: 2 })} L/día
+              </span>
+            )}
+            {leakageLiters > 0 && !isNegative && (
+              <span className="font-medium text-red-600 dark:text-red-400 shrink-0 tabular-nums">
+                −{leakageLiters} L fuga
               </span>
             )}
           </div>
         </div>
       </div>
 
-      {/* Hover Telemetry Popover */}
+      {/* Subtle hover telemetry popover */}
       <AnimatePresence>
         {hovered && (
           <motion.div
-            initial={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 4 }}
-            transition={{ duration: 0.16 }}
-            className="pointer-events-none absolute left-3 right-3 -bottom-2 translate-y-full z-20 rounded-xl bg-[#0f172a] dark:bg-[#1e293b] text-white px-3.5 py-2.5 text-[11px] shadow-xl border border-white/10"
+            exit={{ opacity: 0, y: 2 }}
+            transition={{ duration: 0.14 }}
+            className="pointer-events-none absolute left-3 right-3 -bottom-1.5 translate-y-full z-30 rounded-xl bg-[#0f172a] dark:bg-[#1e293b] text-white px-3 py-2.5 text-[11px] shadow-lg border border-white/10"
           >
-            <div className="flex items-center justify-between gap-2 font-bold text-[#38bdf8]">
-              <span>Telemetría de Depósito · {code}</span>
+            <div className="flex items-center justify-between gap-2 font-medium text-[#38bdf8]">
+              <span>{code}</span>
               {lastRestockInvoice && <span>Fac. {lastRestockInvoice}</span>}
             </div>
             <div className="mt-1 space-y-0.5 text-slate-200">
-              <p>
-                Stock sistema: <strong>{remainingLiters.toLocaleString("es-CL")} L</strong>
-                {leakageLiters > 0 && (
-                  <>
-                    {" "}
-                    · Físico est.: <strong className="text-red-300">{adjustedPhysical} L</strong>
-                  </>
-                )}
-              </p>
-              <p className="text-[10px] text-slate-400">
-                Haz clic para filtrar todo el dashboard por este aceite.
-              </p>
+              {isNegative ? (
+                <p>
+                  Sistema marca <strong className="text-red-300">{remainingLiters.toLocaleString("es-CL")} L</strong> por salidas sin factura de compra ingresada.
+                </p>
+              ) : (
+                <p>
+                  Disponible: <strong>{remainingLiters.toLocaleString("es-CL")} L</strong>
+                  {leakageLiters > 0 && (
+                    <> · Físico est.: <strong className="text-red-300">{adjustedPhysical} L</strong></>
+                  )}
+                </p>
+              )}
+              {stockNote && <p className="text-[10px] text-slate-300">{stockNote}</p>}
+              <p className="text-[10px] text-slate-400">Clic para filtrar el reporte.</p>
             </div>
           </motion.div>
         )}
