@@ -212,3 +212,42 @@ body {
   background-size: 200% 100%;
   animation: qm-shimmer 1.6s ease-in-out infinite;
 }
+
+/* Liquid Oil Gauge subtle continuous wave motion */
+@keyframes qm-oil-wave-front {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes qm-oil-wave-back {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-oil-wave-front {
+  animation: qm-oil-wave-front 6.5s linear infinite;
+  will-change: transform;
+}
+
+.animate-oil-wave-back {
+  animation: qm-oil-wave-back 9.5s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-oil-wave-front,
+  .animate-oil-wave-back,
+  .skeleton-shimmer,
+  .animate-marquee-slow,
+  .animate-ar-cue {
+    animation: none !important;
+  }
+}
