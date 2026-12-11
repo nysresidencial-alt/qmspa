@@ -5,9 +5,15 @@ import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
 } from "@/lib/supabase/server";
-import { requireSuperAdminSession, type AdminRole } from "@/lib/adminAuth";
-
-const ALLOWED_ROLES: AdminRole[] = ["super_admin", "gerencia", "admin", "recepcion"];
+import { requireSuperAdminSession } from "@/lib/adminAuth";
+import {
+  ALLOWED_ROLES,
+  DEFAULT_ROLE_VIEWS,
+  resolveAllowedViews,
+  sanitizeViewPermissions,
+  type AdminRole,
+  type AdminViewKey,
+} from "@/lib/adminPermissions";
 
 export async function loginAdminAction(email: string, password: string) {
   const cleanEmail = email.trim().toLowerCase();
@@ -57,7 +63,7 @@ export async function logoutAdminAction() {
   return { success: true };
 }
 
-// --- SUPER ADMIN ONLY: Manage Workshop Staff Accounts in Supabase Auth ---
+// --- SUPER ADMIN ONLY: Manage Workshop Staff Accounts & View Permissions in Supabase Auth ---
 
 export async function listTeamUsersAction() {
   try {
@@ -73,16 +79,20 @@ export async function listTeamUsersAction() {
         const r = u.app_metadata?.role;
         return typeof r === "string" && ALLOWED_ROLES.includes(r as AdminRole);
       })
-      .map((u) => ({
-        id: u.id,
-        email: u.email || "",
-        name:
-          (typeof u.user_metadata?.name === "string" && u.user_metadata.name) ||
-          (u.email ? u.email.split("@")[0] : "Usuario"),
-        role: (u.app_metadata?.role as AdminRole) || "recepcion",
-        createdAt: u.created_at,
-        lastSignInAt: u.last_sign_in_at || null,
-      }));
+      .map((u) => {
+        const role = (u.app_metadata?.role as AdminRole) || "recepcion";
+        return {
+          id: u.id,
+          email: u.email || "",
+          name:
+            (typeof u.user_metadata?.name === "string" && u.user_metadata.name) ||
+            (u.email ? u.email.split("@")[0] : "Usuario"),
+          role,
+          permissions: resolveAllowedViews(role, u.app_metadata?.permissions),
+          createdAt: u.created_at,
+          lastSignInAt: u.last_sign_in_at || null,
+        };
+      });
 
     return { success: true, data: staff };
   } catch (error) {
@@ -96,6 +106,7 @@ export async function createTeamUserAction(input: {
   password: string;
   name: string;
   role: AdminRole;
+  permissions?: AdminViewKey[];
 }) {
   try {
     await requireSuperAdminSession();
@@ -107,12 +118,20 @@ export async function createTeamUserAction(input: {
       };
     }
 
+    const cleanPermissions =
+      input.role === "super_admin"
+        ? DEFAULT_ROLE_VIEWS.super_admin
+        : sanitizeViewPermissions(input.permissions) ?? DEFAULT_ROLE_VIEWS[input.role];
+
     const adminClient = createSupabaseAdminClient();
     const { data, error } = await adminClient.auth.admin.createUser({
       email: cleanEmail,
       password: input.password,
       email_confirm: true,
-      app_metadata: { role: input.role },
+      app_metadata: {
+        role: input.role,
+        permissions: cleanPermissions,
+      },
       user_metadata: { name: input.name.trim() || cleanEmail.split("@")[0] },
     });
 
@@ -125,6 +144,65 @@ export async function createTeamUserAction(input: {
   } catch (error) {
     console.error("Error creating team user:", error);
     return { success: false, error: "No se pudo crear el usuario." };
+  }
+}
+
+export async function updateTeamUserAccessAction(input: {
+  userId: string;
+  role?: AdminRole;
+  permissions?: AdminViewKey[];
+}) {
+  try {
+    const me = await requireSuperAdminSession();
+    if (me.id === input.userId) {
+      return {
+        success: false,
+        error: "Tu cuenta Super Admin mantiene siempre acceso total.",
+      };
+    }
+
+    const adminClient = createSupabaseAdminClient();
+    const { data: existing, error: fetchErr } = await adminClient.auth.admin.getUserById(
+      input.userId
+    );
+    if (fetchErr || !existing.user) {
+      return { success: false, error: "Usuario no encontrado." };
+    }
+
+    const currentRole =
+      (existing.user.app_metadata?.role as AdminRole) || "recepcion";
+    const nextRole =
+      input.role && ALLOWED_ROLES.includes(input.role) ? input.role : currentRole;
+
+    const nextPermissions =
+      nextRole === "super_admin"
+        ? DEFAULT_ROLE_VIEWS.super_admin
+        : sanitizeViewPermissions(input.permissions) ??
+          resolveAllowedViews(nextRole, existing.user.app_metadata?.permissions);
+
+    const { error: updErr } = await adminClient.auth.admin.updateUserById(
+      input.userId,
+      {
+        app_metadata: {
+          ...(existing.user.app_metadata || {}),
+          role: nextRole,
+          permissions: nextPermissions,
+        },
+      }
+    );
+
+    if (updErr) {
+      return { success: false, error: updErr.message };
+    }
+
+    revalidatePath("/admin");
+    return {
+      success: true,
+      data: { role: nextRole, permissions: nextPermissions },
+    };
+  } catch (error) {
+    console.error("Error updating team user access:", error);
+    return { success: false, error: "No se pudieron actualizar los permisos." };
   }
 }
 

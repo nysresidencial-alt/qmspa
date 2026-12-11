@@ -21,8 +21,10 @@ enum ServiceCategory {
 enum AppointmentStatus {
   PENDING
   CONFIRMED
-  CANCELLED
+  ARRIVED
   COMPLETED
+  NO_SHOW
+  CANCELLED
 }
 
 model Service {

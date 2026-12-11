@@ -1,16 +1,20 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  ALLOWED_ROLES,
+  resolveAllowedViews,
+  type AdminRole,
+  type AdminViewKey,
+} from "@/lib/adminPermissions";
 
-export type AdminRole = "super_admin" | "gerencia" | "admin" | "recepcion";
+export type { AdminRole, AdminViewKey };
 
 export interface AdminSessionUser {
   id: string;
   email: string;
   name: string;
   role: AdminRole;
+  allowedViews: AdminViewKey[];
 }
-
-const ALLOWED_ROLES: AdminRole[] = ["super_admin", "gerencia", "admin", "recepcion"];
-const GERENCIA_ROLES: AdminRole[] = ["super_admin", "gerencia"];
 
 function extractRole(user: {
   app_metadata?: Record<string, unknown>;
@@ -47,11 +51,14 @@ export async function getAdminSession(): Promise<AdminSessionUser | null> {
       (typeof user.user_metadata?.name === "string" && user.user_metadata.name.trim()) ||
       user.email.split("@")[0];
 
+    const allowedViews = resolveAllowedViews(role, user.app_metadata?.permissions);
+
     return {
       id: user.id,
       email: user.email,
       name: displayName,
       role,
+      allowedViews,
     };
   } catch (err) {
     console.error("Error verifying Supabase admin session:", err);
@@ -67,12 +74,16 @@ export async function requireAdminSession(): Promise<AdminSessionUser> {
   return session;
 }
 
-export async function requireGerenciaSession(): Promise<AdminSessionUser> {
+export async function requireViewPermission(view: AdminViewKey): Promise<AdminSessionUser> {
   const session = await requireAdminSession();
-  if (!GERENCIA_ROLES.includes(session.role)) {
+  if (session.role !== "super_admin" && !session.allowedViews.includes(view)) {
     throw new Error("FORBIDDEN");
   }
   return session;
+}
+
+export async function requireGerenciaSession(): Promise<AdminSessionUser> {
+  return requireViewPermission("reports");
 }
 
 export async function requireSuperAdminSession(): Promise<AdminSessionUser> {

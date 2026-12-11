@@ -30,7 +30,7 @@ export interface AdminAppointmentItem {
   mileage?: string | null;
   selectedParts?: string | null;
   date: string | Date;
-  status: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+  status: "PENDING" | "CONFIRMED" | "ARRIVED" | "COMPLETED" | "NO_SHOW" | "CANCELLED";
   notes?: string | null;
   estimatedPrice?: number | null;
   estimatedDuration?: string | null;
@@ -73,10 +73,20 @@ const STATUS_BADGE: Record<
     dot: "bg-[#009fe3]",
     pill: "bg-[#e0f2fe] text-[#0369a1] dark:bg-[#009fe3]/20 dark:text-[#38bdf8] border-[#009fe3]/30",
   },
+  ARRIVED: {
+    label: "Llegó / En taller",
+    dot: "bg-emerald-500",
+    pill: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+  },
   COMPLETED: {
     label: "Completada",
-    dot: "bg-emerald-500",
+    dot: "bg-emerald-600",
     pill: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+  },
+  NO_SHOW: {
+    label: "No asistió",
+    dot: "bg-red-500",
+    pill: "bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300 border-red-200 dark:border-red-800",
   },
   CANCELLED: {
     label: "Cancelada",

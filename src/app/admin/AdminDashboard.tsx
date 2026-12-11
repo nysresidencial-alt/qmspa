@@ -40,9 +40,17 @@ import {
   logoutAdminAction,
   listTeamUsersAction,
   createTeamUserAction,
+  updateTeamUserAccessAction,
   deleteTeamUserAction,
 } from "@/app/actions/auth";
-import type { AdminRole, AdminSessionUser } from "@/lib/adminAuth";
+import type { AdminSessionUser } from "@/lib/adminAuth";
+import {
+  ALL_ADMIN_VIEWS,
+  ADMIN_VIEW_META,
+  DEFAULT_ROLE_VIEWS,
+  type AdminRole,
+  type AdminViewKey,
+} from "@/lib/adminPermissions";
 import {
   getShowcaseWorks,
   createShowcaseWork,
@@ -57,29 +65,54 @@ import {
 } from "@/app/actions/admin";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminWorksSkeleton, AdminAppointmentsSkeleton } from "@/components/Skeletons";
-import { AdminAppointmentsCalendar } from "./AdminAppointmentsCalendar";
 import { AdminSectionPhotosManager } from "./AdminSectionPhotosManager";
 import { AdminGerenciaReports } from "./AdminGerenciaReports";
+import { AdminReceptionWorkspace } from "./AdminReceptionWorkspace";
+import { PwaInstallControl } from "@/components/pwa/PwaInstallControl";
 import { BOOKING_CATEGORIES, formatCLP, type BookingCategoryKey } from "@/lib/defaultServices";
 
 export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   const router = useRouter();
   const isSuperAdmin = adminUser.role === "super_admin";
   const isGerencia = adminUser.role === "gerencia";
-  const canViewReports = isSuperAdmin || isGerencia;
+  const isRecepcion = adminUser.role === "recepcion";
+  const allowedViews = adminUser.allowedViews || DEFAULT_ROLE_VIEWS[adminUser.role];
+  const canViewAppointments = isSuperAdmin || allowedViews.includes("appointments");
+  const canViewReports = isSuperAdmin || allowedViews.includes("reports");
+  const canViewServices = isSuperAdmin || allowedViews.includes("services");
+  const canViewShowcase = isSuperAdmin || allowedViews.includes("showcase");
+
+  const defaultInitialTab: "reports" | "showcase" | "services" | "appointments" | "team" =
+    isGerencia && canViewReports
+      ? "reports"
+      : canViewAppointments
+      ? "appointments"
+      : canViewReports
+      ? "reports"
+      : canViewServices
+      ? "services"
+      : canViewShowcase
+      ? "showcase"
+      : "reports";
+
   const [activeTab, setActiveTab] = useState<
     "reports" | "showcase" | "services" | "appointments" | "team"
-  >(isGerencia ? "reports" : "appointments");
+  >(defaultInitialTab);
+  const [createBookingSignal, setCreateBookingSignal] = useState(0);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  // Super Admin Team state
+  // Super Admin Team & Permissions state
   const [teamUsers, setTeamUsers] = useState<any[]>([]);
   const [isLoadingTeam, setIsLoadingTeam] = useState(false);
   const [newUserEmail, setNewUserEmail] = useState("");
   const [newUserName, setNewUserName] = useState("");
   const [newUserPass, setNewUserPass] = useState("");
   const [newUserRole, setNewUserRole] = useState<AdminRole>("recepcion");
+  const [newUserPermissions, setNewUserPermissions] = useState<AdminViewKey[]>(
+    DEFAULT_ROLE_VIEWS.recepcion
+  );
   const [isSavingUser, setIsSavingUser] = useState(false);
+  const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -146,10 +179,6 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   // Appointments state
   const [appointments, setAppointments] = useState<any[]>([]);
   const [isLoadingApps, setIsLoadingApps] = useState(true);
-  const [appointmentsView, setAppointmentsView] = useState<"calendar" | "list">("calendar");
-  const [statusFilter, setStatusFilter] = useState<
-    "ALL" | "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED"
-  >("ALL");
 
   useEffect(() => {
     if (!autoPreview || (!beforePreview && !afterPreview)) return;
@@ -172,14 +201,16 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   }, [autoPreview, beforePreview, afterPreview]);
 
   const loadData = async () => {
-    setIsLoadingWorks(true);
-    setIsLoadingServices(true);
-    setIsLoadingApps(true);
+    setIsLoadingWorks(canViewShowcase);
+    setIsLoadingServices(canViewServices || canViewAppointments);
+    setIsLoadingApps(canViewAppointments);
 
     const [resWorks, resServices, resApps] = await Promise.all([
-      getShowcaseWorks(),
-      getAllServicesAdmin(),
-      getAppointments(),
+      canViewShowcase ? getShowcaseWorks() : Promise.resolve({ success: false, data: [] }),
+      canViewServices || canViewAppointments
+        ? getAllServicesAdmin()
+        : Promise.resolve({ success: false, data: [] }),
+      canViewAppointments ? getAppointments() : Promise.resolve({ success: false, data: [] }),
     ]);
 
     if (resWorks.success) setWorks(resWorks.data || []);
@@ -401,7 +432,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
     }
   };
 
-  // --- Super Admin Team Handlers ---
+  // --- Super Admin Team & Permissions Handlers ---
   const handleCreateTeamUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSavingUser(true);
@@ -410,6 +441,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
       password: newUserPass,
       name: newUserName,
       role: newUserRole,
+      permissions: newUserRole === "super_admin" ? DEFAULT_ROLE_VIEWS.super_admin : newUserPermissions,
     });
     setIsSavingUser(false);
     if (res.success) {
@@ -417,9 +449,56 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
       setNewUserName("");
       setNewUserPass("");
       setNewUserRole("recepcion");
+      setNewUserPermissions(DEFAULT_ROLE_VIEWS.recepcion);
       loadData();
     } else {
       alert(res.error || "No se pudo crear el usuario");
+    }
+  };
+
+  const handleToggleUserView = async (user: any, view: AdminViewKey) => {
+    if (user.role === "super_admin" || user.id === adminUser.id) return;
+    const current: AdminViewKey[] = Array.isArray(user.permissions)
+      ? user.permissions
+      : DEFAULT_ROLE_VIEWS[user.role as AdminRole] || [];
+    const next: AdminViewKey[] = current.includes(view)
+      ? current.filter((v) => v !== view)
+      : [...current, view];
+
+    // Optimistic update
+    setTeamUsers((prev) =>
+      prev.map((u) => (u.id === user.id ? { ...u, permissions: next } : u))
+    );
+    setUpdatingUserId(user.id);
+    const res = await updateTeamUserAccessAction({
+      userId: user.id,
+      permissions: next,
+    });
+    setUpdatingUserId(null);
+    if (!res.success) {
+      alert(res.error || "No se pudo actualizar el permiso");
+      loadData();
+    }
+  };
+
+  const handleChangeUserRole = async (user: any, nextRole: AdminRole) => {
+    if (user.id === adminUser.id) return;
+    const nextPerms = DEFAULT_ROLE_VIEWS[nextRole];
+    setTeamUsers((prev) =>
+      prev.map((u) =>
+        u.id === user.id ? { ...u, role: nextRole, permissions: nextPerms } : u
+      )
+    );
+    setUpdatingUserId(user.id);
+    const res = await updateTeamUserAccessAction({
+      userId: user.id,
+      role: nextRole,
+      permissions: nextPerms,
+    });
+    setUpdatingUserId(null);
+    if (!res.success) {
+      alert(res.error || "No se pudo cambiar el rol");
+      loadData();
     }
   };
 
@@ -436,14 +515,11 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
       ? servicesList
       : servicesList.filter((s) => s.category === serviceCatFilter);
 
-  const filteredAppointments =
-    statusFilter === "ALL"
-      ? appointments
-      : appointments.filter((a) => a.status === statusFilter);
-
   const pendingCount = appointments.filter((a) => a.status === "PENDING").length;
 
-  const activeAppointments = appointments.filter((a) => a.status !== "CANCELLED");
+  const activeAppointments = appointments.filter(
+    (a) => a.status !== "CANCELLED" && a.status !== "NO_SHOW"
+  );
   const liveAppointmentsCount = activeAppointments.length;
   const liveAppointmentsEstimatedRevenue = activeAppointments.reduce(
     (sum, a) => sum + (Number(a.estimatedPrice ?? a.service?.priceFrom ?? 0) || 0),
@@ -498,29 +574,54 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
               </div>
             </div>
 
-            {/* Mobile-only Theme + Logout */}
-            <div className="flex lg:hidden items-center gap-2">
+            {/* Mobile-only PWA Install + Theme + Logout */}
+            <div className="flex lg:hidden items-center gap-1.5">
+              <PwaInstallControl />
               <ThemeToggle />
               <button
                 type="button"
                 onClick={handleLogout}
                 disabled={isLoggingOut}
                 title={`Cerrar sesión (${adminUser.email})`}
-                className="inline-flex items-center justify-center w-9 h-9 rounded-full text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 hover:bg-red-100 transition-colors disabled:opacity-50"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-full text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 hover:bg-red-100 transition-colors disabled:opacity-50"
                 aria-label="Cerrar sesión"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          {/* Row 2 (mobile) / Right group (desktop): Scrollable Tabs + Desktop Actions */}
-          <div className="flex items-center justify-between lg:justify-end gap-2.5">
-            <div className="flex items-center gap-1 p-1 rounded-full bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] shadow-sm overflow-x-auto no-scrollbar w-full lg:w-auto">
+          {/* Row 2 (desktop tabs; on mobile, bottom bar handles navigation cleanly) */}
+          <div className="hidden lg:flex items-center justify-end gap-2.5">
+            <div className="flex items-center gap-1 p-1 rounded-full bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] shadow-sm">
+              {canViewAppointments && (
+                <button
+                  onClick={() => setActiveTab("appointments")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                    activeTab === "appointments"
+                      ? "bg-[#009fe3] text-white shadow-sm"
+                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                  }`}
+                >
+                  <CalendarDays className="w-3.5 h-3.5" />
+                  <span>Recepción ({appointments.length})</span>
+                  {pendingCount > 0 && (
+                    <span
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                        activeTab === "appointments"
+                          ? "bg-white text-[#009fe3]"
+                          : "bg-[#009fe3] text-white"
+                      }`}
+                    >
+                      {pendingCount}
+                    </span>
+                  )}
+                </button>
+              )}
               {canViewReports && (
                 <button
                   onClick={() => setActiveTab("reports")}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
                     activeTab === "reports"
                       ? "bg-[#009fe3] text-white shadow-sm"
                       : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
@@ -530,51 +631,34 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                   <span>Reportes BI</span>
                 </button>
               )}
-              <button
-                onClick={() => setActiveTab("appointments")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
-                  activeTab === "appointments"
-                    ? "bg-[#009fe3] text-white shadow-sm"
-                    : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
-                }`}
-              >
-                <span>Citas ({appointments.length})</span>
-                {pendingCount > 0 && (
-                  <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
-                      activeTab === "appointments"
-                        ? "bg-white text-[#009fe3]"
-                        : "bg-amber-400 text-[#0f172a]"
-                    }`}
-                  >
-                    {pendingCount}
-                  </span>
-                )}
-              </button>
-              <button
-                onClick={() => setActiveTab("services")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
-                  activeTab === "services"
-                    ? "bg-[#009fe3] text-white shadow-sm"
-                    : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
-                }`}
-              >
-                Servicios ({servicesList.length})
-              </button>
-              <button
-                onClick={() => setActiveTab("showcase")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
-                  activeTab === "showcase"
-                    ? "bg-[#009fe3] text-white shadow-sm"
-                    : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
-                }`}
-              >
-                Fotos ({works.length})
-              </button>
+              {canViewServices && (
+                <button
+                  onClick={() => setActiveTab("services")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeTab === "services"
+                      ? "bg-[#009fe3] text-white shadow-sm"
+                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                  }`}
+                >
+                  Servicios ({servicesList.length})
+                </button>
+              )}
+              {canViewShowcase && (
+                <button
+                  onClick={() => setActiveTab("showcase")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeTab === "showcase"
+                      ? "bg-[#009fe3] text-white shadow-sm"
+                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                  }`}
+                >
+                  Fotos ({works.length})
+                </button>
+              )}
               {isSuperAdmin && (
                 <button
                   onClick={() => setActiveTab("team")}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
                     activeTab === "team"
                       ? "bg-[#009fe3] text-white shadow-sm"
                       : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
@@ -586,15 +670,16 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
               )}
             </div>
 
-            {/* Desktop-only Theme + Logout */}
-            <div className="hidden lg:flex items-center gap-2 shrink-0">
+            {/* Desktop-only PWA Install + Theme + Logout */}
+            <div className="flex items-center gap-2 shrink-0">
+              <PwaInstallControl />
               <ThemeToggle />
               <button
                 type="button"
                 onClick={handleLogout}
                 disabled={isLoggingOut}
                 title={`Cerrar sesión (${adminUser.email})`}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 hover:bg-red-100 dark:hover:bg-red-950/60 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 hover:bg-red-100 dark:hover:bg-red-950/60 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Salir</span>
@@ -605,7 +690,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-[1320px] mx-auto px-4 sm:px-8 py-10">
+      <main className="max-w-[1320px] mx-auto px-4 sm:px-8 pt-6 sm:pt-8 pb-24 lg:pb-12">
         {/* ==================== TAB 0: GERENCIA BI REPORTS ==================== */}
         {activeTab === "reports" && canViewReports && (
           <AdminGerenciaReports
@@ -616,7 +701,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
         )}
 
         {/* ==================== TAB 1: PHOTOS (BEFORE/AFTER + LO QUE HACEMOS) ==================== */}
-        {activeTab === "showcase" && (
+        {activeTab === "showcase" && canViewShowcase && (
           <div className="space-y-8 sm:space-y-10">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
@@ -1098,7 +1183,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
         )}
 
         {/* ==================== TAB 2: SERVICES, PRICES & DURATION MANAGER ==================== */}
-        {activeTab === "services" && (
+        {activeTab === "services" && canViewServices && (
           <div className="space-y-10">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
@@ -1422,352 +1507,20 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
           </div>
         )}
 
-        {/* ==================== TAB 3: APPOINTMENTS & AGENDA MANAGER ==================== */}
-        {activeTab === "appointments" && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <h1 className="text-3xl font-extrabold text-[#0f172a] dark:text-white tracking-tight">
-                  Gestión de Citas y Recepciones
-                </h1>
-                <p className="text-sm text-[#64748b] dark:text-[#94a3b8] mt-1">
-                  Reservas creadas por los clientes desde el calendario en tiempo real. Cancelar una cita libera automáticamente ese bloque horario.
-                </p>
-              </div>
-
-              <button
-                onClick={loadData}
-                className="h-9 px-4 rounded-full text-xs font-bold bg-[#f1f5f9] dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-[#2d3139] dark:text-[#f8fafc] hover:border-[#009fe3] transition-colors inline-flex items-center gap-1.5 self-start sm:self-auto shadow-sm"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Actualizar lista</span>
-              </button>
-            </div>
-
-            {/* Controls Row: Status Filter Chips + Animated Calendar/List Switcher */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { id: "ALL", label: `Todas (${appointments.length})` },
-                  { id: "PENDING", label: `Pendientes (${pendingCount})` },
-                  {
-                    id: "CONFIRMED",
-                    label: `Confirmadas (${appointments.filter((a) => a.status === "CONFIRMED").length})`,
-                  },
-                  {
-                    id: "COMPLETED",
-                    label: `Completadas (${appointments.filter((a) => a.status === "COMPLETED").length})`,
-                  },
-                  {
-                    id: "CANCELLED",
-                    label: `Canceladas (${appointments.filter((a) => a.status === "CANCELLED").length})`,
-                  },
-                ].map((st) => (
-                  <button
-                    key={st.id}
-                    onClick={() => setStatusFilter(st.id as any)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
-                      statusFilter === st.id
-                        ? "bg-[#009fe3] text-white shadow-sm shadow-[#009fe3]/25"
-                        : "bg-slate-100 dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Animated Segmented Toggle: Calendario vs Lista */}
-              <div className="inline-flex p-1 rounded-full bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 self-start md:self-auto shadow-inner">
-                {[
-                  { id: "calendar" as const, label: "Calendario", icon: CalendarDays },
-                  { id: "list" as const, label: "Lista", icon: List },
-                ].map((v) => {
-                  const Icon = v.icon;
-                  const active = appointmentsView === v.id;
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => setAppointmentsView(v.id)}
-                      className={`relative px-4 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 ${
-                        active
-                          ? "text-white"
-                          : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
-                      }`}
-                    >
-                      {active && (
-                        <motion.div
-                          layoutId="adminAppsViewPill"
-                          className="absolute inset-0 rounded-full bg-[#009fe3] shadow-sm shadow-[#009fe3]/30"
-                          transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                        />
-                      )}
-                      <Icon className="w-3.5 h-3.5 relative z-10" />
-                      <span className="relative z-10">{v.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {isLoadingApps ? (
-              <AdminAppointmentsSkeleton />
-            ) : (
-              <AnimatePresence mode="wait">
-                {appointmentsView === "calendar" ? (
-                  <motion.div
-                    key="view-calendar"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    <AdminAppointmentsCalendar
-                      appointments={filteredAppointments}
-                      onStatusChange={handleStatusChange}
-                      onDelete={handleDeleteAppointment}
-                    />
-                  </motion.div>
-                ) : filteredAppointments.length === 0 ? (
-                  <motion.div
-                    key="view-empty"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    className="p-12 rounded-[22px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] text-center space-y-3"
-                  >
-                    <Calendar className="w-10 h-10 text-[#94a3b8] mx-auto" />
-                    <h3 className="text-base font-bold text-[#0f172a] dark:text-white">
-                      No hay citas en esta vista
-                    </h3>
-                    <p className="text-xs text-[#64748b] dark:text-[#94a3b8] max-w-sm mx-auto">
-                      Las reservas realizadas por los clientes desde el calendario de la web aparecerán aquí en tiempo real.
-                    </p>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="view-list"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                    className="space-y-4"
-                  >
-                    {/* Mobile Stacked Appointment Cards (Zero horizontal scrolling!) */}
-                    <div className="md:hidden space-y-3">
-                      {filteredAppointments.map((app) => (
-                        <div
-                          key={app.id}
-                          className="rounded-[20px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-4 space-y-3 shadow-sm"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              {app.bookingCode && (
-                                <span className="font-mono font-black text-[11px] text-[#009fe3] bg-[#009fe3]/10 px-2 py-0.5 rounded border border-[#009fe3]/25 inline-block mb-1">
-                                  {app.bookingCode}
-                                </span>
-                              )}
-                              <p className="text-xs font-black text-[#0f172a] dark:text-white">
-                                {new Date(app.date).toLocaleDateString("es-CL", {
-                                  timeZone: "America/Santiago",
-                                })}{" "}
-                                ·{" "}
-                                {new Date(app.date).toLocaleTimeString("es-CL", {
-                                  timeZone: "America/Santiago",
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}{" "}
-                                hrs
-                              </p>
-                            </div>
-                            <span className="font-mono font-bold text-xs text-[#009fe3] bg-[#e0f2fe] dark:bg-[#009fe3]/15 px-2 py-0.5 rounded border border-[#009fe3]/30 shrink-0">
-                              {app.plateNumber}
-                            </span>
-                          </div>
-
-                          <div className="space-y-1 text-xs">
-                            <p className="font-bold text-[#0f172a] dark:text-white">
-                              {app.service?.name || "Servicio taller"}
-                            </p>
-                            <p className="text-[#009fe3] font-semibold">
-                              {formatCLP(app.estimatedPrice ?? app.service?.priceFrom)} ·{" "}
-                              {app.estimatedDuration || app.service?.durationLabel || "60 min"}
-                            </p>
-                            <p className="text-[#475569] dark:text-[#94a3b8]">
-                              <strong className="text-[#0f172a] dark:text-white">
-                                {app.clientName}
-                              </strong>{" "}
-                              · {app.clientPhone}
-                            </p>
-                            <p className="text-[#64748b] dark:text-[#94a3b8]">
-                              {app.brandModel || "-"} {app.year ? `(${app.year})` : ""}
-                            </p>
-                          </div>
-
-                          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                            <select
-                              value={app.status}
-                              onChange={(e) => handleStatusChange(app.id, e.target.value)}
-                              className="h-9 bg-slate-50 dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-xs font-bold rounded-xl px-3 text-[#0f172a] dark:text-white focus:outline-none focus:border-[#009fe3]"
-                            >
-                              <option value="PENDING">Pendiente</option>
-                              <option value="CONFIRMED">Confirmada</option>
-                              <option value="COMPLETED">Completada</option>
-                              <option value="CANCELLED">Cancelada</option>
-                            </select>
-
-                            <div className="flex items-center gap-1.5">
-                              <a
-                                href={`https://wa.me/${app.clientPhone.replace(/\D/g, "")}?text=Hola%20${encodeURIComponent(
-                                  app.clientName
-                                )},%20te%20escribimos%20de%20Quality%20Maule%20SpA%20respecto%20a%20tu%20reserva%20${encodeURIComponent(
-                                  app.bookingCode || ""
-                                )}.`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6]"
-                              >
-                                <Phone className="w-3.5 h-3.5" />
-                                <span>WhatsApp</span>
-                              </a>
-                              <button
-                                onClick={() => handleDeleteAppointment(app.id)}
-                                className="p-2 rounded-xl text-slate-400 hover:text-red-500 bg-slate-50 dark:bg-slate-800/60"
-                                title="Eliminar cita"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Desktop Appointments Table */}
-                    <div className="hidden md:block rounded-[22px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] overflow-hidden shadow-sm">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-[#f8fafc] dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8] uppercase font-bold tracking-wider border-b border-[#e2e8f0] dark:border-[#1e293b]">
-                      <tr>
-                        <th className="py-3 px-4">Código & Fecha</th>
-                        <th className="py-3 px-4">Cliente</th>
-                        <th className="py-3 px-4">Vehículo & Patente</th>
-                        <th className="py-3 px-4">Servicio & Estimado</th>
-                        <th className="py-3 px-4">Estado</th>
-                        <th className="py-3 px-4 text-right">Acciones</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#e2e8f0] dark:divide-[#1e293b]">
-                      {filteredAppointments.map((app) => (
-                        <tr
-                          key={app.id}
-                          className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors"
-                        >
-                          <td className="py-3.5 px-4 whitespace-nowrap">
-                            {app.bookingCode && (
-                              <span className="font-mono font-black text-[10px] text-[#009fe3] block mb-0.5">
-                                {app.bookingCode}
-                              </span>
-                            )}
-                            <span className="font-bold text-[#0f172a] dark:text-white">
-                              {new Date(app.date).toLocaleDateString("es-CL", {
-                                timeZone: "America/Santiago",
-                              })}{" "}
-                              ·{" "}
-                              {new Date(app.date).toLocaleTimeString("es-CL", {
-                                timeZone: "America/Santiago",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <p className="font-semibold text-[#0f172a] dark:text-white">
-                              {app.clientName}
-                            </p>
-                            <p className="text-[#64748b] dark:text-[#94a3b8]">{app.clientPhone}</p>
-                            {app.clientEmail && (
-                              <p className="text-[10px] text-slate-400">{app.clientEmail}</p>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-mono font-bold text-[#009fe3] bg-[#e0f2fe] dark:bg-[#009fe3]/15 px-1.5 py-0.5 rounded border border-[#009fe3]/30">
-                                {app.plateNumber}
-                              </span>
-                              <span className="font-medium text-[#0f172a] dark:text-white">
-                                {app.brandModel || "-"} {app.year ? `(${app.year})` : ""}
-                              </span>
-                            </div>
-                            {(app.mileage || app.selectedParts) && (
-                              <p className="text-[10px] text-slate-500 mt-1 max-w-[200px] truncate">
-                                {app.mileage ? `Km: ${app.mileage}` : ""}
-                                {app.selectedParts ? `Zonas: ${app.selectedParts}` : ""}
-                              </p>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4 max-w-xs">
-                            <p className="font-bold text-[#0f172a] dark:text-white truncate">
-                              {app.service?.name || "Servicio taller"}
-                            </p>
-                            <p className="text-[11px] text-[#009fe3] font-semibold">
-                              {formatCLP(app.estimatedPrice ?? app.service?.priceFrom)} ·{" "}
-                              {app.estimatedDuration || app.service?.durationLabel || "60 min"}
-                            </p>
-                            {app.notes && (
-                              <p className="text-[10px] text-slate-500 truncate mt-0.5">
-                                Nota: {app.notes}
-                              </p>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <select
-                              value={app.status}
-                              onChange={(e) => handleStatusChange(app.id, e.target.value)}
-                              className="bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-xs font-semibold rounded-lg px-2.5 py-1 text-[#0f172a] dark:text-white focus:outline-none focus:border-[#009fe3]"
-                            >
-                              <option value="PENDING">Pendiente</option>
-                              <option value="CONFIRMED">Confirmada</option>
-                              <option value="COMPLETED">Completada</option>
-                              <option value="CANCELLED">Cancelada</option>
-                            </select>
-                          </td>
-                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5">
-                              <a
-                                href={`https://wa.me/${app.clientPhone.replace(/\D/g, "")}?text=Hola%20${encodeURIComponent(
-                                  app.clientName
-                                )},%20te%20escribimos%20de%20Quality%20Maule%20SpA%20respecto%20a%20tu%20reserva%20${encodeURIComponent(
-                                  app.bookingCode || ""
-                                )}.`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] transition-colors"
-                              >
-                                <Phone className="w-3 h-3" />
-                                <span>WhatsApp</span>
-                              </a>
-                              <button
-                                onClick={() => handleDeleteAppointment(app.id)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                                title="Eliminar cita"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            )}
-          </div>
+        {/* ==================== TAB 3: RECEPTION & AGENDA WORKSPACE ==================== */}
+        {activeTab === "appointments" && canViewAppointments && (
+          isLoadingApps ? (
+            <AdminAppointmentsSkeleton />
+          ) : (
+            <AdminReceptionWorkspace
+              appointments={appointments}
+              services={servicesList}
+              onStatusChange={handleStatusChange}
+              onDelete={handleDeleteAppointment}
+              onRefresh={loadData}
+              externalOpenCreateSignal={createBookingSignal}
+            />
+          )
         )}
 
         {/* ==================== TAB 4: SUPER ADMIN TEAM MANAGER ==================== */}
@@ -1839,79 +1592,168 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                    Rol
+                    Rol base
                   </label>
                   <select
                     value={newUserRole}
-                    onChange={(e) => setNewUserRole(e.target.value as AdminRole)}
+                    onChange={(e) => {
+                      const nextRole = e.target.value as AdminRole;
+                      setNewUserRole(nextRole);
+                      setNewUserPermissions(DEFAULT_ROLE_VIEWS[nextRole]);
+                    }}
                     className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
                   >
-                    <option value="recepcion">Recepción (Citas, Servicios, Fotos)</option>
-                    <option value="gerencia">Gerencia (Reportes BI, Citas, Servicios)</option>
-                    <option value="admin">Admin Taller</option>
+                    <option value="recepcion">Recepción (Solo Agenda)</option>
+                    <option value="gerencia">Gerencia (Solo Reportes BI)</option>
+                    <option value="admin">Admin Taller (Agenda, Servicios, Fotos)</option>
                     <option value="super_admin">Super Admin (Control Total)</option>
                   </select>
                 </div>
+              </div>
+
+              {/* View permissions checkboxes when creating account */}
+              <div className="pt-2 border-t border-[#e2e8f0] dark:border-[#1e293b]">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-2">
+                  Vistas permitidas para este usuario
+                </label>
+                {newUserRole === "super_admin" ? (
+                  <p className="text-xs text-[#009fe3] font-medium">
+                    Super Admin tiene acceso automático a todas las vistas, carga de CSVs y gestión de equipo.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {ALL_ADMIN_VIEWS.map((viewKey) => {
+                      const active = newUserPermissions.includes(viewKey);
+                      return (
+                        <button
+                          key={viewKey}
+                          type="button"
+                          onClick={() =>
+                            setNewUserPermissions((prev) =>
+                              prev.includes(viewKey)
+                                ? prev.filter((k) => k !== viewKey)
+                                : [...prev, viewKey]
+                            )
+                          }
+                          className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                            active
+                              ? "bg-[#009fe3] text-white border-[#009fe3]"
+                              : "bg-white dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8] border-[#e2e8f0] dark:border-[#1e293b] hover:border-[#009fe3]"
+                          }`}
+                        >
+                          {active && <Check className="w-3.5 h-3.5" />}
+                          <span>{ADMIN_VIEW_META[viewKey].label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end pt-2">
                 <button
                   type="submit"
                   disabled={isSavingUser}
-                  className="h-10 px-7 rounded-full font-bold text-xs uppercase tracking-wider text-white bg-[#009fe3] hover:bg-[#0088c6] shadow-md shadow-[#009fe3]/25 transition-all disabled:opacity-50"
+                  className="h-10 px-7 rounded-full font-bold text-xs uppercase tracking-wider text-white bg-[#009fe3] hover:bg-[#0088c6] shadow-md shadow-[#009fe3]/25 transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {isSavingUser ? "Creando en Supabase..." : "+ Crear usuario"}
                 </button>
               </div>
             </form>
 
-            {/* Staff List (Mobile Cards + Desktop Table) */}
+            {/* Staff List + Live View Permission Toggles (Mobile Cards + Desktop Table) */}
             {isLoadingTeam ? (
               <AdminAppointmentsSkeleton />
             ) : (
               <>
                 <div className="md:hidden space-y-3">
-                  {teamUsers.map((u) => (
-                    <div
-                      key={u.id}
-                      className="rounded-[18px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-4 flex items-center justify-between gap-3 shadow-sm"
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-black text-[#0f172a] dark:text-white truncate">
-                            {u.name}
-                          </span>
-                          <span
-                            className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full shrink-0 ${
-                              u.role === "super_admin"
-                                ? "bg-[#009fe3] text-white"
-                                : u.role === "gerencia"
-                                ? "bg-emerald-600 text-white"
-                                : "bg-slate-100 dark:bg-slate-800 text-[#334155] dark:text-slate-300"
-                            }`}
-                          >
-                            {u.role}
-                          </span>
+                  {teamUsers.map((u) => {
+                    const userPerms: AdminViewKey[] = Array.isArray(u.permissions)
+                      ? u.permissions
+                      : DEFAULT_ROLE_VIEWS[u.role as AdminRole] || [];
+                    const isSelf = u.id === adminUser.id;
+                    const isRowBusy = updatingUserId === u.id;
+                    return (
+                      <div
+                        key={u.id}
+                        className="rounded-[18px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-4 space-y-3 shadow-sm"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-black text-[#0f172a] dark:text-white truncate">
+                                {u.name}
+                              </span>
+                              <span
+                                className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full shrink-0 ${
+                                  u.role === "super_admin"
+                                    ? "bg-[#009fe3] text-white"
+                                    : u.role === "gerencia"
+                                    ? "bg-emerald-600 text-white"
+                                    : "bg-slate-100 dark:bg-slate-800 text-[#334155] dark:text-slate-300"
+                                }`}
+                              >
+                                {u.role}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#64748b] dark:text-[#94a3b8] truncate">
+                              {u.email}
+                            </p>
+                          </div>
+                          {isSelf ? (
+                            <span className="text-[11px] font-semibold text-slate-400 shrink-0">
+                              Tú
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => handleDeleteTeamUser(u.id, u.email)}
+                              className="p-2 rounded-xl text-slate-400 hover:text-red-500 bg-slate-50 dark:bg-slate-800/60 shrink-0 cursor-pointer"
+                              title="Revocar acceso"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
-                        <p className="text-xs text-[#64748b] dark:text-[#94a3b8] truncate">
-                          {u.email}
-                        </p>
+
+                        {/* Mobile View Permission Toggles */}
+                        <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                              Permisos de vistas
+                            </span>
+                            {isRowBusy && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#009fe3]" />}
+                          </div>
+                          {u.role === "super_admin" ? (
+                            <span className="text-xs font-medium text-[#009fe3]">
+                              Acceso total (Super Admin)
+                            </span>
+                          ) : (
+                            <div className="flex flex-wrap gap-1.5">
+                              {ALL_ADMIN_VIEWS.map((viewKey) => {
+                                const enabled = userPerms.includes(viewKey);
+                                return (
+                                  <button
+                                    key={viewKey}
+                                    type="button"
+                                    disabled={isRowBusy}
+                                    onClick={() => handleToggleUserView(u, viewKey)}
+                                    className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer disabled:opacity-50 ${
+                                      enabled
+                                        ? "bg-emerald-600 text-white border-emerald-600"
+                                        : "bg-slate-50 dark:bg-[#161e2c] text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700"
+                                    }`}
+                                  >
+                                    {enabled && <Check className="w-3 h-3" />}
+                                    <span>{ADMIN_VIEW_META[viewKey].shortLabel}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      {u.id === adminUser.id ? (
-                        <span className="text-[11px] font-semibold text-slate-400 shrink-0">
-                          Tú
-                        </span>
-                      ) : (
-                        <button
-                          onClick={() => handleDeleteTeamUser(u.id, u.email)}
-                          className="p-2 rounded-xl text-slate-400 hover:text-red-500 bg-slate-50 dark:bg-slate-800/60 shrink-0"
-                          title="Revocar acceso"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 <div className="hidden md:block rounded-[22px] bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] overflow-hidden shadow-sm">
@@ -1919,59 +1761,107 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#f8fafc] dark:bg-[#161e2c] text-[#475569] dark:text-[#94a3b8] uppercase font-bold tracking-wider border-b border-[#e2e8f0] dark:border-[#1e293b]">
                       <tr>
-                        <th className="py-3 px-4">Nombre</th>
-                        <th className="py-3 px-4">Correo</th>
+                        <th className="py-3 px-4">Usuario</th>
                         <th className="py-3 px-4">Rol</th>
+                        <th className="py-3 px-4">Vistas habilitadas (clic para activar/quitar)</th>
                         <th className="py-3 px-4">Último acceso</th>
                         <th className="py-3 px-4 text-right">Acciones</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#e2e8f0] dark:divide-[#1e293b]">
-                      {teamUsers.map((u) => (
-                        <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
-                          <td className="py-3.5 px-4 font-bold text-[#0f172a] dark:text-white">
-                            {u.name}
-                          </td>
-                          <td className="py-3.5 px-4 text-[#475569] dark:text-[#94a3b8]">
-                            {u.email}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span
-                              className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
-                                u.role === "super_admin"
-                                  ? "bg-[#009fe3] text-white"
-                                  : u.role === "gerencia"
-                                  ? "bg-emerald-600 text-white"
-                                  : "bg-slate-100 dark:bg-slate-800 text-[#334155] dark:text-slate-300"
-                              }`}
-                            >
-                              {u.role}
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-[#64748b] dark:text-[#94a3b8]">
-                            {u.lastSignInAt
-                              ? new Date(u.lastSignInAt).toLocaleString("es-CL", {
-                                  timeZone: "America/Santiago",
-                                })
-                              : "Sin ingresos aún"}
-                          </td>
-                          <td className="py-3.5 px-4 text-right">
-                            {u.id === adminUser.id ? (
-                              <span className="text-[11px] font-semibold text-slate-400">
-                                Tu cuenta
-                              </span>
-                            ) : (
-                              <button
-                                onClick={() => handleDeleteTeamUser(u.id, u.email)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                                title="Revocar acceso"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
+                      {teamUsers.map((u) => {
+                        const userPerms: AdminViewKey[] = Array.isArray(u.permissions)
+                          ? u.permissions
+                          : DEFAULT_ROLE_VIEWS[u.role as AdminRole] || [];
+                        const isSelf = u.id === adminUser.id;
+                        const isRowBusy = updatingUserId === u.id;
+
+                        return (
+                          <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
+                            <td className="py-3.5 px-4">
+                              <p className="font-bold text-[#0f172a] dark:text-white">{u.name}</p>
+                              <p className="text-[11px] text-[#64748b] dark:text-[#94a3b8]">{u.email}</p>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              {isSelf ? (
+                                <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-[#009fe3] text-white">
+                                  super_admin
+                                </span>
+                              ) : (
+                                <select
+                                  value={u.role}
+                                  disabled={isRowBusy}
+                                  onChange={(e) =>
+                                    handleChangeUserRole(u, e.target.value as AdminRole)
+                                  }
+                                  className="h-8 px-2.5 rounded-lg bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-xs font-semibold text-[#0f172a] dark:text-white focus:outline-none focus:border-[#009fe3]"
+                                >
+                                  <option value="gerencia">gerencia</option>
+                                  <option value="recepcion">recepcion</option>
+                                  <option value="admin">admin</option>
+                                  <option value="super_admin">super_admin</option>
+                                </select>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-4">
+                              {u.role === "super_admin" ? (
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#009fe3]">
+                                  <ShieldCheck className="w-3.5 h-3.5" />
+                                  <span>Acceso total (todas las vistas + carga CSV + equipo)</span>
+                                </span>
+                              ) : (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {ALL_ADMIN_VIEWS.map((viewKey) => {
+                                    const enabled = userPerms.includes(viewKey);
+                                    return (
+                                      <button
+                                        key={viewKey}
+                                        type="button"
+                                        disabled={isRowBusy}
+                                        onClick={() => handleToggleUserView(u, viewKey)}
+                                        title={ADMIN_VIEW_META[viewKey].description}
+                                        className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer disabled:opacity-50 ${
+                                          enabled
+                                            ? "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700"
+                                            : "bg-slate-50 dark:bg-[#161e2c] text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-[#009fe3]"
+                                        }`}
+                                      >
+                                        {enabled && <Check className="w-3 h-3" />}
+                                        <span>{ADMIN_VIEW_META[viewKey].shortLabel}</span>
+                                      </button>
+                                    );
+                                  })}
+                                  {isRowBusy && (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#009fe3] ml-1" />
+                                  )}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-4 text-[#64748b] dark:text-[#94a3b8] whitespace-nowrap">
+                              {u.lastSignInAt
+                                ? new Date(u.lastSignInAt).toLocaleString("es-CL", {
+                                    timeZone: "America/Santiago",
+                                  })
+                                : "Sin ingresos aún"}
+                            </td>
+                            <td className="py-3.5 px-4 text-right">
+                              {isSelf ? (
+                                <span className="text-[11px] font-semibold text-slate-400">
+                                  Tu cuenta
+                                </span>
+                              ) : (
+                                <button
+                                  onClick={() => handleDeleteTeamUser(u.id, u.email)}
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                  title="Revocar acceso"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -1980,7 +1870,117 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
             )}
           </div>
         )}
+
+        {/* Fallback notice if an account currently has 0 views enabled */}
+        {!isSuperAdmin && allowedViews.length === 0 && (
+          <div className="max-w-md mx-auto my-12 rounded-2xl bg-[var(--surface)] border border-[var(--line)] p-8 text-center space-y-2">
+            <ShieldCheck className="w-8 h-8 text-[#009fe3] mx-auto" />
+            <h2 className="text-base font-semibold text-[var(--text)]">Sin vistas asignadas</h2>
+            <p className="text-xs text-[var(--text-2)]">
+              Tu cuenta aún no tiene módulos habilitados. Solicita a Informática activar tus permisos desde el panel de Equipo.
+            </p>
+          </div>
+        )}
       </main>
+
+      {/* ==================== MOBILE PWA BOTTOM TAB BAR ==================== */}
+      {(isSuperAdmin || allowedViews.length > 1 || (canViewAppointments && isRecepcion)) && (
+        <nav
+          aria-label="Navegación móvil"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#0f1622]/95 backdrop-blur-md border-t border-[#e2e8f0] dark:border-[#1e293b] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] print:hidden"
+        >
+          <div className="max-w-md mx-auto flex items-center justify-around gap-1">
+            {canViewAppointments && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("appointments")}
+                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                  activeTab === "appointments"
+                    ? "text-[#009fe3]"
+                    : "text-[#64748b] dark:text-[#94a3b8]"
+                }`}
+              >
+                <CalendarDays className="w-5 h-5" />
+                <span>Agenda</span>
+              </button>
+            )}
+
+            {canViewAppointments && isRecepcion && allowedViews.length === 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("appointments");
+                  setCreateBookingSignal((n) => n + 1);
+                }}
+                className="flex items-center gap-1.5 px-4 h-10 rounded-full text-xs font-semibold text-white bg-[#009fe3] shadow-sm shadow-[#009fe3]/30 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Nueva cita</span>
+              </button>
+            )}
+
+            {canViewReports && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("reports")}
+                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                  activeTab === "reports"
+                    ? "text-[#009fe3]"
+                    : "text-[#64748b] dark:text-[#94a3b8]"
+                }`}
+              >
+                <TrendingUp className="w-5 h-5" />
+                <span>Reportes</span>
+              </button>
+            )}
+
+            {canViewServices && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("services")}
+                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                  activeTab === "services"
+                    ? "text-[#009fe3]"
+                    : "text-[#64748b] dark:text-[#94a3b8]"
+                }`}
+              >
+                <Wrench className="w-5 h-5" />
+                <span>Servicios</span>
+              </button>
+            )}
+
+            {canViewShowcase && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("showcase")}
+                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                  activeTab === "showcase"
+                    ? "text-[#009fe3]"
+                    : "text-[#64748b] dark:text-[#94a3b8]"
+                }`}
+              >
+                <ImageIcon className="w-5 h-5" />
+                <span>Fotos</span>
+              </button>
+            )}
+
+            {isSuperAdmin && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("team")}
+                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                  activeTab === "team"
+                    ? "text-[#009fe3]"
+                    : "text-[#64748b] dark:text-[#94a3b8]"
+                }`}
+              >
+                <Users className="w-5 h-5" />
+                <span>Equipo</span>
+              </button>
+            )}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

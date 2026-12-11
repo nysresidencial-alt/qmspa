@@ -106,7 +106,7 @@ export async function getMonthAvailability(
     const appointments = await prisma.appointment.findMany({
       where: {
         date: { gte: start, lte: end },
-        status: { not: "CANCELLED" },
+        status: { notIn: ["CANCELLED", "NO_SHOW"] },
       },
       include: { service: { select: { category: true } } },
     });
@@ -166,7 +166,7 @@ export async function getDaySlots(
     const appointments = await prisma.appointment.findMany({
       where: {
         date: { gte: start, lte: end },
-        status: { not: "CANCELLED" },
+        status: { notIn: ["CANCELLED", "NO_SHOW"] },
       },
       include: { service: { select: { category: true } } },
     });

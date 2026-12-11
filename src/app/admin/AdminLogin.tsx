@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Lock, Mail, Eye, EyeOff, ArrowLeft, ShieldCheck, Loader2, AlertCircle } from "lucide-react";
 import { loginAdminAction } from "@/app/actions/auth";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { PwaInstallControl } from "@/components/pwa/PwaInstallControl";
 
 export function AdminLogin() {
   const router = useRouter();
@@ -48,7 +49,10 @@ export function AdminLogin() {
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Volver a Quality Maule</span>
         </Link>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <PwaInstallControl />
+          <ThemeToggle />
+        </div>
       </div>
 
       {/* Centered Login Card */}
@@ -74,15 +78,15 @@ export function AdminLogin() {
 
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#009fe3]/10 border border-[#009fe3]/25 text-[#009fe3] text-[10px] font-black uppercase tracking-widest">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Acceso Privado · Recepción QM</span>
+              <span>QM Equipo · Colaboradores</span>
             </div>
 
             <div>
               <h1 className="text-2xl font-black text-[#0f172a] dark:text-white tracking-tight">
-                Panel de Administración
+                Acceso Colaboradores
               </h1>
               <p className="text-xs text-[#64748b] dark:text-[#94a3b8] mt-1">
-                Ingresa con tus credenciales del taller para gestionar citas, precios y fotos.
+                Ingresa con tu cuenta de Gerencia, Recepción o Administración.
               </p>
             </div>
           </div>

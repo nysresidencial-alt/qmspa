@@ -3,9 +3,11 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { ensureDefaultServices } from "./booking";
-import { requireAdminSession } from "@/lib/adminAuth";
+import { requireViewPermission } from "@/lib/adminAuth";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-import type { ServiceCategory } from "@prisma/client";
+import type { AppointmentStatus, ServiceCategory } from "@prisma/client";
+import { getDivisionGroup } from "@/lib/defaultServices";
+import { getDaySlots } from "./booking";
 
 // Public read-only: used by RecentRepairsSection on homepage & Admin
 export async function getShowcaseWorks() {
@@ -30,7 +32,7 @@ export async function createShowcaseWork(formData: {
   afterImage: string;
 }) {
   try {
-    await requireAdminSession();
+    await requireViewPermission("showcase");
     const work = await prisma.showcaseWork.create({
       data: {
         title: formData.title,
@@ -64,7 +66,7 @@ function extractStoragePath(url: string): string | null {
 
 export async function deleteShowcaseWork(id: string) {
   try {
-    await requireAdminSession();
+    await requireViewPermission("showcase");
     const existing = await prisma.showcaseWork.findUnique({ where: { id } });
     await prisma.showcaseWork.delete({
       where: { id },
@@ -98,7 +100,7 @@ export async function deleteShowcaseWork(id: string) {
 
 export async function getAppointments() {
   try {
-    await requireAdminSession();
+    await requireViewPermission("appointments");
     const appointments = await prisma.appointment.findMany({
       orderBy: { date: "desc" },
       include: { service: true },
@@ -112,10 +114,10 @@ export async function getAppointments() {
 
 export async function updateAppointmentStatus(
   id: string,
-  status: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED"
+  status: AppointmentStatus
 ) {
   try {
-    await requireAdminSession();
+    await requireViewPermission("appointments");
     await prisma.appointment.update({
       where: { id },
       data: { status },
@@ -130,9 +132,96 @@ export async function updateAppointmentStatus(
   }
 }
 
+function buildChileDateTimeAdmin(dateIso: string, timeSlot: string): Date {
+  const [year, month, day] = dateIso.split("-").map(Number);
+  const [hour, minute] = timeSlot.split(":").map(Number);
+  const probeUtc = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+  const tzStr = probeUtc
+    .toLocaleString("en-US", {
+      timeZone: "America/Santiago",
+      timeZoneName: "shortOffset",
+    })
+    .split("GMT")[1];
+  const offsetHours = tzStr ? parseInt(tzStr, 10) : -3;
+  return new Date(Date.UTC(year, month - 1, day, hour - offsetHours, minute, 0));
+}
+
+export async function createReceptionAppointmentAction(input: {
+  serviceId: string;
+  dateIso: string;
+  timeSlot: string;
+  clientName: string;
+  clientPhone: string;
+  plateNumber: string;
+  brandModel?: string;
+  year?: string;
+  notes?: string;
+  status?: "CONFIRMED" | "ARRIVED" | "PENDING";
+  allowOverbook?: boolean;
+}) {
+  try {
+    await requireViewPermission("appointments");
+
+    const service = await prisma.service.findUnique({
+      where: { id: input.serviceId },
+    });
+    if (!service) {
+      return { success: false, error: "Servicio no encontrado." };
+    }
+
+    if (!input.clientName.trim() || !input.clientPhone.trim() || !input.plateNumber.trim()) {
+      return { success: false, error: "Completa nombre, teléfono y patente." };
+    }
+
+    if (!input.allowOverbook) {
+      const divisionGroup = getDivisionGroup(service.category);
+      const dayCheck = await getDaySlots(input.dateIso, divisionGroup);
+      const slot = dayCheck.slots.find((s) => s.time === input.timeSlot);
+      if (slot && !slot.available) {
+        return {
+          success: false,
+          error: "Ese horario ya está ocupado. Activa 'Sobrecupo' si deseas agendarlo igual.",
+        };
+      }
+    }
+
+    const appointmentDate = buildChileDateTimeAdmin(input.dateIso, input.timeSlot);
+    const bookingCode = `QM-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const created = await prisma.appointment.create({
+      data: {
+        bookingCode,
+        clientName: input.clientName.trim(),
+        clientPhone: input.clientPhone.trim(),
+        contactMethod: "llamada",
+        plateNumber: input.plateNumber.trim().toUpperCase(),
+        brandModel: input.brandModel?.trim() || null,
+        year: input.year?.trim() || null,
+        serviceId: service.id,
+        date: appointmentDate,
+        status: input.status || "CONFIRMED",
+        notes: input.notes?.trim() || null,
+        estimatedPrice: service.priceFrom ?? null,
+        estimatedDuration: service.durationLabel || `${service.durationMin} min`,
+      },
+      include: { service: true },
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/");
+    return { success: true, data: created };
+  } catch (error) {
+    if (error instanceof Error && error.message === "UNAUTHORIZED") {
+      return { success: false, error: "Sesión expirada. Inicia sesión nuevamente." };
+    }
+    console.error("Error creating reception appointment:", error);
+    return { success: false, error: "No se pudo agendar la cita." };
+  }
+}
+
 export async function deleteAppointment(id: string) {
   try {
-    await requireAdminSession();
+    await requireViewPermission("appointments");
     await prisma.appointment.delete({
       where: { id },
     });
@@ -159,7 +248,11 @@ function slugify(text: string): string {
 
 export async function getAllServicesAdmin() {
   try {
-    await requireAdminSession();
+    // Needed by both Services manager and Reception quick-booking modal
+    const session = await requireViewPermission("services").catch(() =>
+      requireViewPermission("appointments")
+    );
+    void session;
     await ensureDefaultServices();
     const services = await prisma.service.findMany({
       orderBy: [{ category: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
@@ -185,7 +278,7 @@ export async function createServiceAdmin(input: {
   durationLabel: string;
 }) {
   try {
-    await requireAdminSession();
+    await requireViewPermission("services");
     const baseSlug = slugify(input.name) || "servicio";
     const uniqueSlug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`;
 
@@ -227,7 +320,7 @@ export async function updateServiceAdmin(
   }
 ) {
   try {
-    await requireAdminSession();
+    await requireViewPermission("services");
     const updated = await prisma.service.update({
       where: { id },
       data: {
@@ -257,7 +350,7 @@ export async function updateServiceAdmin(
 
 export async function deleteServiceAdmin(id: string) {
   try {
-    await requireAdminSession();
+    await requireViewPermission("services");
     const appCount = await prisma.appointment.count({ where: { serviceId: id } });
     if (appCount > 0) {
       await prisma.service.update({
