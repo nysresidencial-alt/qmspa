@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Car, Hammer, Loader2, Plus, Search, Trash2, X, PlusCircle, Wrench } from "lucide-react";
+import { Car, Loader2, Plus, Search, Trash2, X, PlusCircle } from "lucide-react";
 import {
   DYP_CATALOG,
   DYP_SEED,
   DYP_VEHICLE_TYPES,
   DYP_WORKS,
-  GUIDE_GENERATED_AT,
   GUIDE_RATES,
   LEVEL_LABEL,
   MECH_CATALOG,
@@ -28,21 +27,21 @@ import {
   getManualPricesAction,
 } from "@/app/actions/damage";
 
-const clp = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
+export const clp = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
 const LEVELS: Level[] = ["low", "typical", "high"];
 
-const card =
+export const card =
   "bg-white dark:bg-[#0f1622] border border-[#e2e8f0] dark:border-[#1e293b] rounded-2xl";
-const input =
+export const input =
   "h-9 px-3 rounded-xl text-sm bg-[#f8fafc] dark:bg-[#0b111a] border border-[#e2e8f0] dark:border-[#1e293b] text-[#0f172a] dark:text-[#e2e8f0] focus:outline-none focus:ring-2 focus:ring-[#009fe3]/40";
-const btnPrimary =
+export const btnPrimary =
   "inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0087c1] transition-colors disabled:opacity-50 cursor-pointer";
-const btnGhost =
+export const btnGhost =
   "inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-full text-xs font-bold text-[#009fe3] bg-[#009fe3]/10 hover:bg-[#009fe3]/20 transition-colors cursor-pointer";
 
-type AnyEntry = (DypLine | MechLine) & { id?: string };
+export type AnyEntry = (DypLine | MechLine) & { id?: string };
 
-interface LoaderPrefill {
+export interface LoaderPrefill {
   group?: string;
   item?: string;
   work?: string;
@@ -54,7 +53,7 @@ interface LoaderPrefill {
 }
 
 /* ============================ Modal "Cargar precio" ============================ */
-function LoadPriceModal({
+export function LoadPriceModal({
   domain,
   catalog,
   prefill,
@@ -267,7 +266,7 @@ function ManualList({
   );
 }
 
-function useManual(domain: DamageDomain) {
+export function useManual(domain: DamageDomain) {
   const [entries, setEntries] = useState<AnyEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -332,7 +331,7 @@ function Header({
   );
 }
 
-function RangeBadge({ cases, status }: { cases: number; status: "none" | "ok" | "out" }) {
+export function RangeBadge({ cases, status }: { cases: number; status: "none" | "ok" | "out" }) {
   const map = {
     none: "bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400",
     ok: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400",
@@ -347,7 +346,7 @@ function RangeBadge({ cases, status }: { cases: number; status: "none" | "ok" | 
   );
 }
 
-function Totals({ net }: { net: number }) {
+export function Totals({ net }: { net: number }) {
   const iva = net * GUIDE_RATES.iva;
   return (
     <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-1 pt-3 border-t border-[#e2e8f0] dark:border-[#1e293b] text-xs">
@@ -371,7 +370,7 @@ interface DypQuoteLine {
   override: string;
 }
 
-function DypPanel() {
+export function DypPanel() {
   const { entries, setEntries, loading, error, remove } = useManual("dyp");
   const [type, setType] = useState("Todos");
   const [search, setSearch] = useState("");
@@ -615,7 +614,7 @@ interface MechQuoteLine {
   override: string;
 }
 
-function MechPanel() {
+export function MechPanel() {
   const { entries, setEntries, loading, error, remove } = useManual("mech");
   const [type, setType] = useState("Todos");
   const [search, setSearch] = useState("");
@@ -829,44 +828,6 @@ function MechPanel() {
           onSaved={(e) => setEntries((p) => [...p, e])}
         />
       )}
-    </div>
-  );
-}
-
-/* ============================ Contenedor ============================ */
-export function AdminDamageEvaluation() {
-  const [sub, setSub] = useState<"dyp" | "mech">("dyp");
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-extrabold text-[#0f172a] dark:text-white">Evaluación de daños</h2>
-          <p className="text-xs text-[#64748b] dark:text-[#94a3b8]">
-            Guía interna de precios (actualizada {GUIDE_GENERATED_AT}). Se alimenta con cada precio que cargues.
-          </p>
-        </div>
-        <div className="inline-flex rounded-full bg-[#f1f5f9] dark:bg-[#1e293b] p-1">
-          {(
-            [
-              ["dyp", "Desabolladura y Pintura", Hammer],
-              ["mech", "Mecánica", Wrench],
-            ] as const
-          ).map(([id, label, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setSub(id)}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
-                sub === id ? "bg-[#009fe3] text-white shadow-sm" : "text-[#475569] dark:text-[#94a3b8]"
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      {sub === "dyp" ? <DypPanel /> : <MechPanel />}
     </div>
   );
 }
