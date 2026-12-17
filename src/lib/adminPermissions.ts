@@ -1,6 +1,6 @@
 export type AdminRole = "super_admin" | "gerencia" | "admin" | "recepcion";
 
-export type AdminViewKey = "appointments" | "reports" | "services" | "showcase";
+export type AdminViewKey = "appointments" | "reports" | "services" | "showcase" | "damage";
 
 export const ALLOWED_ROLES: AdminRole[] = [
   "super_admin",
@@ -14,6 +14,7 @@ export const ALL_ADMIN_VIEWS: AdminViewKey[] = [
   "reports",
   "services",
   "showcase",
+  "damage",
 ];
 
 export const ADMIN_VIEW_META: Record<
@@ -35,6 +36,11 @@ export const ADMIN_VIEW_META: Record<
     shortLabel: "Servicios",
     description: "Catálogo de servicios, precios referenciales y duraciones",
   },
+  damage: {
+    label: "Evaluación de Daños",
+    shortLabel: "Daños",
+    description: "Guía de precios DyP y Mecánica para evaluar daños, con carga manual de precios",
+  },
   showcase: {
     label: "Fotos Web",
     shortLabel: "Fotos",
@@ -43,10 +49,10 @@ export const ADMIN_VIEW_META: Record<
 };
 
 export const DEFAULT_ROLE_VIEWS: Record<AdminRole, AdminViewKey[]> = {
-  super_admin: ["appointments", "reports", "services", "showcase"],
+  super_admin: ["appointments", "reports", "services", "showcase", "damage"],
   gerencia: ["reports"],
   recepcion: ["appointments"],
-  admin: ["appointments", "services", "showcase"],
+  admin: ["appointments", "services", "showcase", "damage"],
 };
 
 export function sanitizeViewPermissions(raw: unknown): AdminViewKey[] | null {

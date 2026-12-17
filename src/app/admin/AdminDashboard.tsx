@@ -30,6 +30,7 @@ import {
   Loader2,
   Sparkles,
   TrendingUp,
+  ClipboardCheck,
 } from "lucide-react";
 import {
   optimizeImageFile,
@@ -67,6 +68,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminWorksSkeleton, AdminAppointmentsSkeleton } from "@/components/Skeletons";
 import { AdminSectionPhotosManager } from "./AdminSectionPhotosManager";
 import { AdminGerenciaReports } from "./AdminGerenciaReports";
+import { AdminDamageEvaluation } from "./AdminDamageEvaluation";
 import { AdminReceptionWorkspace } from "./AdminReceptionWorkspace";
 import { PwaInstallControl } from "@/components/pwa/PwaInstallControl";
 import { BOOKING_CATEGORIES, formatCLP, type BookingCategoryKey } from "@/lib/defaultServices";
@@ -81,8 +83,9 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   const canViewReports = isSuperAdmin || allowedViews.includes("reports");
   const canViewServices = isSuperAdmin || allowedViews.includes("services");
   const canViewShowcase = isSuperAdmin || allowedViews.includes("showcase");
+  const canViewDamage = isSuperAdmin || allowedViews.includes("damage");
 
-  const defaultInitialTab: "reports" | "showcase" | "services" | "appointments" | "team" =
+  const defaultInitialTab: "reports" | "showcase" | "services" | "appointments" | "damage" | "team" =
     isGerencia && canViewReports
       ? "reports"
       : canViewAppointments
@@ -96,7 +99,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
       : "reports";
 
   const [activeTab, setActiveTab] = useState<
-    "reports" | "showcase" | "services" | "appointments" | "team"
+    "reports" | "showcase" | "services" | "appointments" | "damage" | "team"
   >(defaultInitialTab);
   const [createBookingSignal, setCreateBookingSignal] = useState(0);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -653,6 +656,19 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                   }`}
                 >
                   Fotos ({works.length})
+                </button>
+              )}
+              {canViewDamage && (
+                <button
+                  onClick={() => setActiveTab("damage")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                    activeTab === "damage"
+                      ? "bg-[#009fe3] text-white shadow-sm"
+                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                  }`}
+                >
+                  <ClipboardCheck className="w-3.5 h-3.5" />
+                  <span>Evaluación de daños</span>
                 </button>
               )}
               {isSuperAdmin && (
@@ -1523,6 +1539,9 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
           )
         )}
 
+        {/* ==================== TAB: EVALUACIÓN DE DAÑOS (DyP + MECÁNICA) ==================== */}
+        {activeTab === "damage" && canViewDamage && <AdminDamageEvaluation />}
+
         {/* ==================== TAB 4: SUPER ADMIN TEAM MANAGER ==================== */}
         {activeTab === "team" && isSuperAdmin && (
           <div className="space-y-10">
@@ -1961,6 +1980,21 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
               >
                 <ImageIcon className="w-5 h-5" />
                 <span>Fotos</span>
+              </button>
+            )}
+
+            {canViewDamage && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("damage")}
+                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                  activeTab === "damage"
+                    ? "text-[#009fe3]"
+                    : "text-[#64748b] dark:text-[#94a3b8]"
+                }`}
+              >
+                <ClipboardCheck className="w-5 h-5" />
+                <span>Daños</span>
               </button>
             )}
 
