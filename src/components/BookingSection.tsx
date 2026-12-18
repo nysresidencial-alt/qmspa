@@ -543,9 +543,44 @@ export function BookingSection() {
           </div>
         </ScrollReveal>
 
-        {/* Wizard Container */}
+        {/* Wizard Container (Temporarily Coming Soon) */}
         <ScrollReveal delay={0.12} scale={0.985}>
-          <div className="rounded-[22px] sm:rounded-[26px] bg-white dark:bg-[#101620] border border-slate-200 dark:border-[#1e293b] p-4 sm:p-10 lg:p-12 shadow-xl shadow-slate-900/5 overflow-hidden">
+          <div className="relative rounded-[22px] sm:rounded-[26px] bg-white dark:bg-[#101620] border border-slate-200 dark:border-[#1e293b] shadow-xl shadow-slate-900/5 overflow-hidden">
+            {/* Coming Soon Overlay */}
+            <div className="absolute inset-0 z-10 flex items-center justify-center p-6 sm:p-10 bg-white/70 dark:bg-[#090d12]/75 backdrop-blur-[3px]">
+              <div className="max-w-lg w-full text-center rounded-2xl bg-white/95 dark:bg-[#101620]/95 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-2xl shadow-slate-900/10">
+                <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#009fe3]/10 text-[#009fe3] text-xs font-black tracking-[0.14em] uppercase mb-4">
+                  <Clock className="w-3.5 h-3.5" />
+                  Próximamente
+                </span>
+                <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-[#0f172a] dark:text-[#f8fafc] mb-3">
+                  Función disponible próximamente
+                </h3>
+                <p className="text-sm sm:text-base text-[#475569] dark:text-[#94a3b8] font-medium leading-relaxed mb-6">
+                  Estamos terminando de implementar nuestra agenda online en el taller. Mientras tanto, puedes coordinar tu hora directamente con nosotros por WhatsApp o teléfono.
+                </p>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <a
+                    href="https://wa.me/56963936698?text=Hola%20Quality%20Maule,%20quisiera%20consultar%20por%20una%20hora%20para%20mi%20veh%C3%ADculo"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-[#009fe3] hover:bg-[#0088c6] text-white text-sm font-bold shadow-lg shadow-[#009fe3]/30 transition-all active:scale-95"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    Coordinar por WhatsApp
+                  </a>
+                  <a
+                    href="tel:+56963936698"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full border border-slate-300 dark:border-slate-700 text-[#0f172a] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-bold transition-colors"
+                  >
+                    <Phone className="w-4 h-4" />
+                    +56 9 6393 6698
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div aria-hidden="true" className="opacity-25 blur-[2px] pointer-events-none select-none max-h-[420px] overflow-hidden p-4 sm:p-10 lg:p-12">
             {/* Animated 3-Step Header Progress */}
             {!confirmedBooking && (
               <div className="mb-10">
@@ -1701,6 +1736,7 @@ export function BookingSection() {
                 </motion.div>
               )}
             </AnimatePresence>
+            </div>
           </div>
         </ScrollReveal>
       </div>
