@@ -63,7 +63,7 @@ export function LocationSection() {
 
             {/* Glowing Workshop Map Pin */}
             <a
-              href="https://maps.google.com/?q=9+Norte+1020+Talca"
+              href="https://maps.google.com/?q=9+Norte+1040+Talca"
               target="_blank"
               rel="noopener noreferrer"
               className="relative z-10 flex flex-col items-center group-hover:scale-105 transition-transform"
@@ -88,7 +88,7 @@ export function LocationSection() {
               <div>
                 <span className="ar-label block mb-1 text-[#009fe3]">DIRECCIÓN</span>
                 <p className="text-xl font-extrabold text-[#0f172a] dark:text-[#f8fafc]">
-                  Calle 9 Nte. 1020 / 1040
+                  Calle 9 Nte. 1040
                 </p>
                 <p className="text-sm text-[#475569] dark:text-[#94a3b8] mt-0.5">
                   Talca, Región del Maule, Chile (Entre 2 y 3 Oriente)
@@ -131,7 +131,7 @@ export function LocationSection() {
 
             <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 pt-4 border-t border-[#e2e8f0] dark:border-[#1e293b]">
               <a
-                href="https://maps.google.com/?q=9+Norte+1020+Talca"
+                href="https://maps.google.com/?q=9+Norte+1040+Talca"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="h-12 px-7 rounded-full font-bold text-xs text-white bg-[#009fe3] hover:bg-[#0088c6] transition-all flex items-center justify-center gap-2 shadow-md shadow-[#009fe3]/25 active:scale-95"

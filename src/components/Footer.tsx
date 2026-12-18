@@ -102,10 +102,10 @@ export function Footer() {
                 <Mail className="w-4 h-4" />
               </a>
               <a
-                href="https://maps.google.com/?q=9+Norte+1020+Talca"
+                href="https://maps.google.com/?q=9+Norte+1040+Talca"
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Cómo llegar: Calle 9 Norte #1020, Talca"
+                title="Cómo llegar: Calle 9 Norte #1040, Talca"
                 className="w-10 h-10 rounded-full border border-slate-300 dark:border-[#334155] flex items-center justify-center text-[#2d3139] dark:text-[#f8fafc] hover:border-[#009fe3] hover:text-[#009fe3] transition-colors bg-[#f8fafc] dark:bg-[#101620]"
               >
                 <MapPin className="w-4 h-4" />
@@ -113,7 +113,7 @@ export function Footer() {
             </div>
 
             <div className="text-xs font-semibold text-slate-500 text-left md:text-right">
-              <div>Calle 9 Nte. 1020 / 1040, Talca</div>
+              <div>Calle 9 Nte. 1040, Talca</div>
               <div>Tel / WhatsApp: +56 9 6393 6698</div>
             </div>
           </div>
@@ -140,7 +140,7 @@ export function Footer() {
           <p>© 2026 Quality Maule SpA (qmspa.cl). Todos los derechos reservados.</p>
 
           <p className="text-[11px] text-[#94a3b8]">
-            Calle 9 Nte. 1020, 1040, Talca, Región del Maule
+            Calle 9 Nte. 1040, Talca, Región del Maule
           </p>
         </div>
       </div>

@@ -206,7 +206,7 @@ function buildGoogleCalendarUrl(booking: {
     text: `Cita QM Taller (${booking.bookingCode}) - ${booking.serviceName}`,
     dates: `${startStr}/${endStr}`,
     details: `Reserva confirmada en Quality Maule SpA.\nCódigo: ${booking.bookingCode}\nServicio: ${booking.serviceName}\nVehículo: ${booking.brandModel || ""} (${booking.plateNumber})\nContacto taller: +56 9 6393 6698`,
-    location: "Quality Maule SpA, Calle 9 Norte 1020, Talca, Región del Maule",
+    location: "Quality Maule SpA, Calle 9 Norte 1040, Talca, Región del Maule",
     ctz: "America/Santiago",
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
@@ -538,7 +538,7 @@ export function BookingSection() {
               </h2>
             </div>
             <p className="text-sm sm:text-base text-[#334155] dark:text-[#94a3b8] font-semibold max-w-md leading-relaxed">
-              Elige el servicio, consulta el precio referencial y duración estimada, y selecciona tu día y hora disponible en tiempo real en Calle 9 Norte #1020, Talca.
+              Elige el servicio, consulta el precio referencial y duración estimada, y selecciona tu día y hora disponible en tiempo real en Calle 9 Norte #1040, Talca.
             </p>
           </div>
         </ScrollReveal>
@@ -1454,7 +1454,7 @@ export function BookingSection() {
                             <div className="rounded-xl bg-[#009fe3]/5 border border-[#009fe3]/20 p-3 text-[11px] text-[#334155] dark:text-[#cbd5e1] flex items-start gap-2">
                               <Sparkles className="w-4 h-4 text-[#009fe3] shrink-0 mt-0.5" />
                               <span>
-                                Horario de recepción en Calle 9 Norte #1020. La evaluación técnica inicial es sin compromiso.
+                                Horario de recepción en Calle 9 Norte #1040. La evaluación técnica inicial es sin compromiso.
                               </span>
                             </div>
                           </motion.div>
@@ -1695,7 +1695,7 @@ export function BookingSection() {
                     </div>
                     <div className="flex items-center gap-2 pt-3 border-t border-slate-200 dark:border-slate-700 text-xs text-[#64748b] dark:text-[#94a3b8]">
                       <MapPin className="w-4 h-4 text-[#009fe3] shrink-0" />
-                      <span>Calle 9 Norte #1020 / #1040, Talca, Región del Maule</span>
+                      <span>Calle 9 Norte #1040, Talca, Región del Maule</span>
                     </div>
                   </div>
 

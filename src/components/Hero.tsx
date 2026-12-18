@@ -76,7 +76,7 @@ export function Hero() {
               transition={{ duration: 0.65, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
               className="text-base sm:text-lg text-[#334155] dark:text-[#94a3b8] font-semibold mb-7 max-w-xl leading-relaxed"
             >
-              Mecánica integral, desabolladura y pintura en cabina presurizada al horno 60°C. Precisión técnica y tintometría oficial en calle 9 Norte #1020, Talca.
+              Mecánica integral, desabolladura y pintura en cabina presurizada al horno 60°C. Precisión técnica y tintometría oficial en calle 9 Norte #1040, Talca.
             </motion.p>
 
             {/* Feature Pills: The Two Technical Pillars */}
@@ -160,7 +160,7 @@ export function Hero() {
                     Pintura al Horno & Carrocería Milimétrica
                   </h3>
                   <p className="text-xs text-white/80 mt-1">
-                    Calle 9 Norte #1020 / #1040, Talca
+                    Calle 9 Norte #1040, Talca
                   </p>
                 </div>
               </div>
