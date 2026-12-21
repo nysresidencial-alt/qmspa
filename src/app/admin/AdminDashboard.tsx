@@ -31,6 +31,8 @@ import {
   Sparkles,
   TrendingUp,
   ClipboardCheck,
+  WifiOff,
+  MoreHorizontal,
 } from "lucide-react";
 import {
   optimizeImageFile,
@@ -103,6 +105,35 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   >(defaultInitialTab);
   const [createBookingSignal, setCreateBookingSignal] = useState(0);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [adminToast, setAdminToast] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  const showToast = (type: "success" | "error", message: string) => {
+    setAdminToast({ type, message });
+  };
+
+  useEffect(() => {
+    if (!adminToast) return;
+    const t = setTimeout(() => setAdminToast(null), 4000);
+    return () => clearTimeout(t);
+  }, [adminToast]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setIsOnline(navigator.onLine);
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
 
   // Super Admin Team & Permissions state
   const [teamUsers, setTeamUsers] = useState<any[]>([]);
@@ -132,7 +163,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("bodywork");
   const [vehicle, setVehicle] = useState("");
-  const [repairTime, setRepairTime] = useState("3 dÃ­as hÃ¡biles");
+  const [repairTime, setRepairTime] = useState("3 días hábiles");
   const [beforeOptimized, setBeforeOptimized] = useState<OptimizedImageResult | null>(null);
   const [afterOptimized, setAfterOptimized] = useState<OptimizedImageResult | null>(null);
   const [isOptimizingBefore, setIsOptimizingBefore] = useState(false);
@@ -243,7 +274,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
     setUploadError(null);
 
     if (!file.type.startsWith("image/")) {
-      setUploadError("Por favor selecciona un archivo de imagen vÃ¡lido (JPG, PNG, HEIC/WebP).");
+      setUploadError("Por favor selecciona un archivo de imagen válido (JPG, PNG, HEIC/WebP).");
       return;
     }
 
@@ -291,7 +322,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
 
     if (!beforeOptimized || !afterOptimized || !title.trim() || !vehicle.trim()) {
       setUploadError(
-        "Completa tÃ­tulo, vehÃ­culo y selecciona las fotos de Antes y DespuÃ©s desde tu dispositivo."
+        "Completa título, vehículo y selecciona las fotos de Antes y Después desde tu dispositivo."
       );
       return;
     }
@@ -304,7 +335,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
         uploadOptimizedFile(afterOptimized.file, "after"),
       ]);
 
-      setUploadStatus("Guardando reparaciÃ³n en base de datos...");
+      setUploadStatus("Guardando reparación en base de datos...");
       const res = await createShowcaseWork({
         title: title.trim(),
         category,
@@ -325,10 +356,10 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
         setDescription("");
         loadData();
       } else {
-        setUploadError(res.error || "Error al guardar la reparaciÃ³n.");
+        setUploadError(res.error || "Error al guardar la reparación.");
       }
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : "Error subiendo las imÃ¡genes.");
+      setUploadError(err instanceof Error ? err.message : "Error subiendo las imágenes.");
     } finally {
       setUploadStatus(null);
       setIsSaving(false);
@@ -336,7 +367,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   };
 
   const handleDeleteWork = async (id: string) => {
-    if (confirm("Â¿Seguro que deseas eliminar este caso de Antes / DespuÃ©s?")) {
+    if (confirm("¿Seguro que deseas eliminar este caso de Antes / Después?")) {
       await deleteShowcaseWork(id);
       loadData();
     }
@@ -346,7 +377,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   const handleCreateService = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!svcName.trim() || !svcDesc.trim()) {
-      alert("Completa el nombre y la descripciÃ³n del servicio.");
+      showToast("error", "Completa el nombre y la descripción del servicio.");
       return;
     }
     setIsSavingSvc(true);
@@ -368,7 +399,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
       setSvcDesc("");
       loadData();
     } else {
-      alert(res.error || "Error al crear servicio");
+      showToast("error", res.error || "Error al crear servicio");
     }
   };
 
@@ -403,7 +434,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
       setEditingSvcId(null);
       loadData();
     } else {
-      alert(res.error || "Error al actualizar");
+      showToast("error", res.error || "Error al actualizar");
     }
   };
 
@@ -413,10 +444,10 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   };
 
   const handleDeleteService = async (id: string) => {
-    if (confirm("Â¿Deseas eliminar este servicio del catÃ¡logo de reservas?")) {
+    if (confirm("¿Deseas eliminar este servicio del catálogo de reservas?")) {
       const res = await deleteServiceAdmin(id);
       if (res.softDeleted && res.message) {
-        alert(res.message);
+        showToast("success", res.message);
       }
       loadData();
     }
@@ -429,7 +460,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
   };
 
   const handleDeleteAppointment = async (id: string) => {
-    if (confirm("Â¿Seguro que deseas eliminar esta cita de la agenda?")) {
+    if (confirm("¿Seguro que deseas eliminar esta cita de la agenda?")) {
       await deleteAppointment(id);
       loadData();
     }
@@ -455,7 +486,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
       setNewUserPermissions(DEFAULT_ROLE_VIEWS.recepcion);
       loadData();
     } else {
-      alert(res.error || "No se pudo crear el usuario");
+      showToast("error", res.error || "No se pudo crear el usuario");
     }
   };
 
@@ -479,7 +510,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
     });
     setUpdatingUserId(null);
     if (!res.success) {
-      alert(res.error || "No se pudo actualizar el permiso");
+      showToast("error", res.error || "No se pudo actualizar el permiso");
       loadData();
     }
   };
@@ -500,15 +531,15 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
     });
     setUpdatingUserId(null);
     if (!res.success) {
-      alert(res.error || "No se pudo cambiar el rol");
+      showToast("error", res.error || "No se pudo cambiar el rol");
       loadData();
     }
   };
 
   const handleDeleteTeamUser = async (id: string, email: string) => {
-    if (confirm(`Â¿Seguro que deseas revocar el acceso a ${email}?`)) {
+    if (confirm(`¿Seguro que deseas revocar el acceso a ${email}?`)) {
       const res = await deleteTeamUserAction(id);
-      if (!res.success) alert(res.error || "Error al eliminar usuario");
+      if (!res.success) showToast("error", res.error || "Error al eliminar usuario");
       loadData();
     }
   };
@@ -536,19 +567,19 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
       ? "Gerencia QM"
       : adminUser.role === "admin"
       ? "Admin Taller"
-      : "RecepciÃ³n QM";
+      : "Recepción QM";
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#090d12] text-[#0f172a] dark:text-[#f8fafc] transition-colors">
       {/* Admin Top Header (Mobile-first 2-row on small screens, single-row on lg+) */}
-      <header className="border-b border-[#e2e8f0] dark:border-[#1e293b] bg-[#f8fafc]/95 dark:bg-[#101620]/95 backdrop-blur-md sticky top-0 z-30 px-3 sm:px-6 py-3">
+      <header className="border-b border-[#e2e8f0] dark:border-[#1e293b] bg-[#f8fafc]/95 dark:bg-[#101620]/95 backdrop-blur-md sticky top-0 z-30 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <div className="max-w-[1320px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           {/* Row 1: Brand left + Quick Actions right (mobile) */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 sm:gap-3.5">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3] px-2.5 sm:px-3.5 py-1.5 rounded-full bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] transition-colors shadow-sm"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3] px-2.5 sm:px-3 py-1.5 rounded-lg bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] transition-colors"
                 title="Volver al sitio web"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
@@ -585,9 +616,9 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                 type="button"
                 onClick={handleLogout}
                 disabled={isLoggingOut}
-                title={`Cerrar sesiÃ³n (${adminUser.email})`}
+                title={`Cerrar sesión (${adminUser.email})`}
                 className="inline-flex items-center justify-center w-8 h-8 rounded-full text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 hover:bg-red-100 transition-colors disabled:opacity-50"
-                aria-label="Cerrar sesiÃ³n"
+                aria-label="Cerrar sesión"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
@@ -596,21 +627,28 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
 
           {/* Row 2 (desktop tabs; on mobile, bottom bar handles navigation cleanly) */}
           <div className="hidden lg:flex items-center justify-end gap-2.5">
-            <div className="flex items-center gap-1 p-1 rounded-full bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] shadow-sm">
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] shadow-xs">
               {canViewAppointments && (
                 <button
                   onClick={() => setActiveTab("appointments")}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer tabular-nums ${
                     activeTab === "appointments"
-                      ? "bg-[#009fe3] text-white shadow-sm"
-                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                      ? "text-white"
+                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
                   }`}
                 >
-                  <CalendarDays className="w-3.5 h-3.5" />
-                  <span>RecepciÃ³n ({appointments.length})</span>
+                  {activeTab === "appointments" && (
+                    <motion.span
+                      layoutId="adminTabIndicator"
+                      className="absolute inset-0 bg-[#009fe3] rounded-lg shadow-xs"
+                      transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                    />
+                  )}
+                  <CalendarDays className="w-3.5 h-3.5 relative z-10" />
+                  <span className="relative z-10">Recepción ({appointments.length})</span>
                   {pendingCount > 0 && (
                     <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                      className={`relative z-10 text-[10px] px-1.5 py-0.2 rounded-md font-bold ${
                         activeTab === "appointments"
                           ? "bg-white text-[#009fe3]"
                           : "bg-[#009fe3] text-white"
@@ -624,64 +662,101 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
               {canViewReports && (
                 <button
                   onClick={() => setActiveTab("reports")}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
                     activeTab === "reports"
-                      ? "bg-[#009fe3] text-white shadow-sm"
-                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                      ? "text-white"
+                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
                   }`}
                 >
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  <span>Reportes BI</span>
+                  {activeTab === "reports" && (
+                    <motion.span
+                      layoutId="adminTabIndicator"
+                      className="absolute inset-0 bg-[#009fe3] rounded-lg shadow-xs"
+                      transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                    />
+                  )}
+                  <TrendingUp className="w-3.5 h-3.5 relative z-10" />
+                  <span className="relative z-10">Reportes BI</span>
                 </button>
               )}
               {canViewServices && (
                 <button
                   onClick={() => setActiveTab("services")}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer tabular-nums ${
                     activeTab === "services"
-                      ? "bg-[#009fe3] text-white shadow-sm"
-                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                      ? "text-white"
+                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
                   }`}
                 >
-                  Servicios ({servicesList.length})
+                  {activeTab === "services" && (
+                    <motion.span
+                      layoutId="adminTabIndicator"
+                      className="absolute inset-0 bg-[#009fe3] rounded-lg shadow-xs"
+                      transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                    />
+                  )}
+                  <Wrench className="w-3.5 h-3.5 relative z-10" />
+                  <span className="relative z-10">Servicios ({servicesList.length})</span>
                 </button>
               )}
               {canViewShowcase && (
                 <button
                   onClick={() => setActiveTab("showcase")}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer tabular-nums ${
                     activeTab === "showcase"
-                      ? "bg-[#009fe3] text-white shadow-sm"
-                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                      ? "text-white"
+                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
                   }`}
                 >
-                  Fotos ({works.length})
+                  {activeTab === "showcase" && (
+                    <motion.span
+                      layoutId="adminTabIndicator"
+                      className="absolute inset-0 bg-[#009fe3] rounded-lg shadow-xs"
+                      transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                    />
+                  )}
+                  <ImageIcon className="w-3.5 h-3.5 relative z-10" />
+                  <span className="relative z-10">Fotos ({works.length})</span>
                 </button>
               )}
               {canViewDamage && (
                 <button
                   onClick={() => setActiveTab("damage")}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
                     activeTab === "damage"
-                      ? "bg-[#009fe3] text-white shadow-sm"
-                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                      ? "text-white"
+                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
                   }`}
                 >
-                  <ClipboardCheck className="w-3.5 h-3.5" />
-                  <span>EvaluaciÃ³n de daÃ±os</span>
+                  {activeTab === "damage" && (
+                    <motion.span
+                      layoutId="adminTabIndicator"
+                      className="absolute inset-0 bg-[#009fe3] rounded-lg shadow-xs"
+                      transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                    />
+                  )}
+                  <ClipboardCheck className="w-3.5 h-3.5 relative z-10" />
+                  <span className="relative z-10">Evaluación de daños</span>
                 </button>
               )}
               {isSuperAdmin && (
                 <button
                   onClick={() => setActiveTab("team")}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 cursor-pointer tabular-nums ${
                     activeTab === "team"
-                      ? "bg-[#009fe3] text-white shadow-sm"
-                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                      ? "text-white"
+                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white"
                   }`}
                 >
-                  <Users className="w-3.5 h-3.5" />
-                  <span>Equipo ({teamUsers.length})</span>
+                  {activeTab === "team" && (
+                    <motion.span
+                      layoutId="adminTabIndicator"
+                      className="absolute inset-0 bg-[#009fe3] rounded-lg shadow-xs"
+                      transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                    />
+                  )}
+                  <Users className="w-3.5 h-3.5 relative z-10" />
+                  <span className="relative z-10">Equipo ({teamUsers.length})</span>
                 </button>
               )}
             </div>
@@ -694,8 +769,8 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                 type="button"
                 onClick={handleLogout}
                 disabled={isLoggingOut}
-                title={`Cerrar sesiÃ³n (${adminUser.email})`}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 hover:bg-red-100 dark:hover:bg-red-950/60 transition-colors disabled:opacity-50 cursor-pointer"
+                title={`Cerrar sesión (${adminUser.email})`}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 hover:bg-red-100 dark:hover:bg-red-950/60 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Salir</span>
@@ -705,8 +780,64 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
         </div>
       </header>
 
+      {/* Offline PWA Banner */}
+      <AnimatePresence>
+        {!isOnline && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/60 px-4 py-2 text-center"
+          >
+            <p className="text-xs font-semibold text-amber-800 dark:text-amber-300 inline-flex items-center gap-2">
+              <WifiOff className="w-3.5 h-3.5" />
+              Sin conexión a internet — los cambios en vivo requieren señal para sincronizarse.
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Floating Admin Toast */}
+      <AnimatePresence>
+        {adminToast && (
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.98 }}
+            transition={{ duration: 0.2 }}
+            className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 max-w-sm"
+          >
+            <div
+              className={`flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold ${
+                adminToast.type === "error"
+                  ? "bg-red-50 dark:bg-red-950/90 border-red-200 dark:border-red-800 text-red-700 dark:text-red-200"
+                  : "bg-emerald-50 dark:bg-emerald-950/90 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-200"
+              }`}
+            >
+              <span className="flex-1">{adminToast.message}</span>
+              <button
+                type="button"
+                onClick={() => setAdminToast(null)}
+                className="p-0.5 opacity-70 hover:opacity-100 cursor-pointer"
+                aria-label="Cerrar notificación"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Main Content */}
       <main className="max-w-[1320px] mx-auto px-4 sm:px-8 pt-6 sm:pt-8 pb-24 lg:pb-12">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
         {/* ==================== TAB 0: GERENCIA BI REPORTS ==================== */}
         {activeTab === "reports" && canViewReports && (
           <AdminGerenciaReports
@@ -725,14 +856,14 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                   Gestor de Fotos del Taller
                 </h1>
                 <p className="text-sm text-[#475569] dark:text-[#94a3b8] mt-1">
-                  Administra los trabajos reales Antes/DespuÃ©s y las 8 fotografÃ­as de la secciÃ³n &quot;Lo que hacemos&quot;.
+                  Administra los trabajos reales Antes/Después y las 8 fotografías de la sección &quot;Lo que hacemos&quot;.
                 </p>
               </div>
 
               {/* Sub-tab Animated Switcher */}
               <div className="inline-flex p-1 rounded-full bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800 self-start md:self-auto shadow-inner">
                 {[
-                  { id: "repairs" as const, label: `Antes / DespuÃ©s (${works.length})` },
+                  { id: "repairs" as const, label: `Antes / Después (${works.length})` },
                   { id: "services_cards" as const, label: "Lo que hacemos (8)" },
                 ].map((sub) => {
                   const active = photosSubTab === sub.id;
@@ -775,7 +906,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                 <div className="flex items-center justify-between border-b border-[#e2e8f0] dark:border-[#1e293b] pb-3">
                   <h3 className="text-base font-bold text-[#0f172a] dark:text-white flex items-center gap-2">
                     <Plus className="w-4 h-4 text-[#009fe3]" />
-                    <span>AÃ±adir Nueva ReparaciÃ³n</span>
+                    <span>Añadir Nueva Reparación</span>
                   </h3>
                   <span className="text-[11px] text-[#64748b]">Guarda en Supabase PostgreSQL</span>
                 </div>
@@ -783,12 +914,12 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                      TÃ­tulo del Trabajo *
+                      Título del Trabajo *
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="Ej: ReparaciÃ³n choque puerta y pintura"
+                      placeholder="Ej: Reparación choque puerta y pintura"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
@@ -797,7 +928,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
 
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                      VehÃ­culo (Marca / Modelo) *
+                      Vehículo (Marca / Modelo) *
                     </label>
                     <input
                       type="text"
@@ -811,18 +942,18 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
 
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                      CategorÃ­a
+                      Categoría
                     </label>
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
                       className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
                     >
-                      <option value="mechanics">ðŸ”§ MecÃ¡nica & Scanner</option>
+                      <option value="mechanics">🔧 Mecánica & Scanner</option>
                       <option value="bodywork">Chapa & Estructura</option>
                       <option value="paint">Pintura al Horno</option>
                       <option value="polishing">Pulido y Detailing</option>
-                      <option value="wheels">RestauraciÃ³n de Llantas</option>
+                      <option value="wheels">Restauración de Llantas</option>
                     </select>
                   </div>
 
@@ -832,7 +963,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                     </label>
                     <input
                       type="text"
-                      placeholder="Ej: 3 dÃ­as hÃ¡biles"
+                      placeholder="Ej: 3 días hábiles"
                       value={repairTime}
                       onChange={(e) => setRepairTime(e.target.value)}
                       className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
@@ -848,7 +979,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                     </span>
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#009fe3] bg-[#009fe3]/10 px-2.5 py-0.5 rounded-full">
                       <Sparkles className="w-3 h-3" />
-                      <span>CompresiÃ³n automÃ¡tica WebP</span>
+                      <span>Compresión automática WebP</span>
                     </span>
                   </div>
 
@@ -892,7 +1023,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                             </div>
                             <div className="flex items-center justify-between text-[11px]">
                               <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                                {formatBytes(beforeOptimized.originalSize)} â†’{" "}
+                                {formatBytes(beforeOptimized.originalSize)} →{" "}
                                 {formatBytes(beforeOptimized.optimizedSize)} (
                                 {beforeOptimized.format.toUpperCase()})
                               </span>
@@ -909,7 +1040,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                                 Subir Foto &quot;ANTES&quot;
                               </p>
                               <p className="text-[11px] text-[#64748b] dark:text-[#94a3b8]">
-                                Toca para elegir o arrastra aquÃ­
+                                Toca para elegir o arrastra aquí
                               </p>
                             </div>
                           </div>
@@ -931,7 +1062,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                       )}
                     </div>
 
-                    {/* Dropzone DESPUÃ‰S */}
+                    {/* Dropzone DESPUÉS */}
                     <div
                       onDragOver={(e) => e.preventDefault()}
                       onDrop={(e) => {
@@ -954,23 +1085,23 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                         {isOptimizingAfter ? (
                           <div className="h-36 flex flex-col items-center justify-center gap-2 text-xs font-bold text-[#009fe3]">
                             <Loader2 className="w-6 h-6 animate-spin" />
-                            <span>Optimizando foto DespuÃ©s...</span>
+                            <span>Optimizando foto Después...</span>
                           </div>
                         ) : afterOptimized ? (
                           <div className="space-y-2.5">
                             <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-900">
                               <img
                                 src={afterOptimized.previewUrl}
-                                alt="Preview DespuÃ©s"
+                                alt="Preview Después"
                                 className="w-full h-full object-cover"
                               />
                               <span className="absolute top-2 right-2 text-[10px] font-black px-2 py-0.5 rounded bg-[#009fe3] text-white">
-                                DESPUÃ‰S
+                                DESPUÉS
                               </span>
                             </div>
                             <div className="flex items-center justify-between text-[11px]">
                               <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                                {formatBytes(afterOptimized.originalSize)} â†’{" "}
+                                {formatBytes(afterOptimized.originalSize)} →{" "}
                                 {formatBytes(afterOptimized.optimizedSize)} (
                                 {afterOptimized.format.toUpperCase()})
                               </span>
@@ -984,10 +1115,10 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                             </div>
                             <div>
                               <p className="text-xs font-black text-[#0f172a] dark:text-white">
-                                Subir Foto &quot;DESPUÃ‰S&quot;
+                                Subir Foto &quot;DESPUÉS&quot;
                               </p>
                               <p className="text-[11px] text-[#64748b] dark:text-[#94a3b8]">
-                                Toca para elegir o arrastra aquÃ­
+                                Toca para elegir o arrastra aquí
                               </p>
                             </div>
                           </div>
@@ -1002,7 +1133,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                             setAfterOptimized(null);
                           }}
                           className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-red-500 transition-colors"
-                          title="Quitar foto DespuÃ©s"
+                          title="Quitar foto Después"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -1024,7 +1155,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                   </label>
                   <textarea
                     rows={2}
-                    placeholder="Ej: TracciÃ³n en cancha de estiraje, aplicaciÃ³n de fondo epÃ³xico y 2 capas de barniz secado en cabina a 60Â°C..."
+                    placeholder="Ej: Tracción en cancha de estiraje, aplicación de fondo epóxico y 2 capas de barniz secado en cabina a 60°C..."
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-base sm:text-sm text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-[#009fe3]"
@@ -1062,11 +1193,11 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                         : "bg-white dark:bg-[#161e2c] text-[#64748b] border-slate-200 dark:border-slate-700"
                     }`}
                   >
-                    {autoPreview ? "Auto-animaciÃ³n ON" : "Control manual"}
+                    {autoPreview ? "Auto-animación ON" : "Control manual"}
                   </button>
                 </div>
 
-                {/* Simulated Before/After Slider (ANTES left, DESPUÃ‰S right) */}
+                {/* Simulated Before/After Slider (ANTES left, DESPUÉS right) */}
                 <div className="relative w-full aspect-[4/3] rounded-[18px] overflow-hidden bg-slate-200 dark:bg-[#101012] border border-[#e2e8f0] dark:border-[#2a2a2e] select-none">
                   {beforePreview ? (
                     <img
@@ -1077,7 +1208,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                   ) : (
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-[#94a3b8] text-xs px-4 text-center">
                       <ImageIcon className="w-8 h-8 mb-2" />
-                      <span>Selecciona las fotos Antes y DespuÃ©s para ver la animaciÃ³n en vivo</span>
+                      <span>Selecciona las fotos Antes y Después para ver la animación en vivo</span>
                     </div>
                   )}
 
@@ -1088,7 +1219,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                     >
                       <img
                         src={afterPreview}
-                        alt="DespuÃ©s"
+                        alt="Después"
                         className="absolute inset-0 w-full h-full object-cover"
                       />
                     </div>
@@ -1098,7 +1229,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                     ANTES
                   </span>
                   <span className="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded bg-[#009fe3] text-white">
-                    DESPUÃ‰S
+                    DESPUÉS
                   </span>
 
                   <div
@@ -1124,7 +1255,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                     className="w-full accent-[#009fe3]"
                   />
                   <div className="flex justify-between text-[10px] text-[#64748b] dark:text-[#94a3b8] mt-1">
-                    <span>100% DespuÃ©s</span>
+                    <span>100% Después</span>
                     <span>50% Split</span>
                     <span>100% Antes</span>
                   </div>
@@ -1132,10 +1263,10 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
 
                 <div className="pt-2">
                   <h4 className="text-sm font-bold text-[#0f172a] dark:text-white">
-                    {title || "TÃ­tulo de ejemplo"}
+                    {title || "Título de ejemplo"}
                   </h4>
                   <p className="text-xs text-[#64748b] dark:text-[#94a3b8]">
-                    {vehicle || "VehÃ­culo ejemplo"}
+                    {vehicle || "Vehículo ejemplo"}
                   </p>
                 </div>
               </div>
@@ -1151,7 +1282,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                 <AdminWorksSkeleton />
               ) : works.length === 0 ? (
                 <div className="p-8 rounded-[18px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] text-center text-xs text-[#64748b] dark:text-[#94a3b8]">
-                  AÃºn no has aÃ±adido reparaciones a la base de datos de Supabase. AÃ±ade la primera arriba para que se refleje de inmediato en la web.
+                  Aún no has añadido reparaciones a la base de datos de Supabase. Añade la primera arriba para que se refleje de inmediato en la web.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -1167,7 +1298,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                           className="w-full h-full object-cover"
                         />
                         <span className="absolute top-2 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#009fe3] text-white">
-                          DESPUÃ‰S
+                          DESPUÉS
                         </span>
                       </div>
                       <div>
@@ -1204,10 +1335,10 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <h1 className="text-3xl font-extrabold text-[#0f172a] dark:text-white tracking-tight">
-                  CatÃ¡logo de Servicios, Precios y Tiempos
+                  Catálogo de Servicios, Precios y Tiempos
                 </h1>
                 <p className="text-sm text-[#475569] dark:text-[#94a3b8] mt-1">
-                  Todo lo que edites aquÃ­ se actualiza al instante en el apartado de reservas de la web (MecÃ¡nica, Mantenimiento, Desabolladura y Pintura).
+                  Todo lo que edites aquí se actualiza al instante en el apartado de reservas de la web (Mecánica, Mantenimiento, Desabolladura y Pintura).
                 </p>
               </div>
               <button
@@ -1227,7 +1358,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
               <div className="flex items-center justify-between border-b border-[#e2e8f0] dark:border-[#1e293b] pb-3">
                 <h3 className="text-base font-bold text-[#0f172a] dark:text-white flex items-center gap-2">
                   <Wrench className="w-4 h-4 text-[#009fe3]" />
-                  <span>Agregar nuevo servicio al catÃ¡logo de reservas</span>
+                  <span>Agregar nuevo servicio al catálogo de reservas</span>
                 </h3>
                 <span className="text-[11px] text-[#64748b]">Sincronizado con Supabase</span>
               </div>
@@ -1240,7 +1371,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                   <input
                     type="text"
                     required
-                    placeholder="Ej: Cambio de aceite sintÃ©tico + filtro"
+                    placeholder="Ej: Cambio de aceite sintético + filtro"
                     value={svcName}
                     onChange={(e) => setSvcName(e.target.value)}
                     className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
@@ -1249,7 +1380,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                    Ãrea / CategorÃ­a *
+                    Área / Categoría *
                   </label>
                   <select
                     value={svcCategory}
@@ -1272,7 +1403,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                     type="number"
                     min={0}
                     step={1000}
-                    placeholder="VacÃ­o = SegÃºn evaluaciÃ³n"
+                    placeholder="Vacío = Según evaluación"
                     value={svcPrice}
                     onChange={(e) => setSvcPrice(e.target.value)}
                     className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
@@ -1281,12 +1412,12 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                    EstimaciÃ³n visible *
+                    Estimación visible *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="Ej: 45 min, 2 a 3 hrs, 1 dÃ­a"
+                    placeholder="Ej: 45 min, 2 a 3 hrs, 1 día"
                     value={svcDurationLabel}
                     onChange={(e) => setSvcDurationLabel(e.target.value)}
                     className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
@@ -1309,12 +1440,12 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
 
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                    DescripciÃ³n breve *
+                    Descripción breve *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="QuÃ© incluye este servicio para el cliente..."
+                    placeholder="Qué incluye este servicio para el cliente..."
                     value={svcDesc}
                     onChange={(e) => setSvcDesc(e.target.value)}
                     className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
@@ -1414,7 +1545,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                                 setEditSvcForm((f) => ({ ...f, priceFrom: e.target.value }))
                               }
                               className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-[#161e2c] border border-slate-300 dark:border-slate-700 text-xs"
-                              placeholder="Precio CLP (vacÃ­o = SegÃºn evaluaciÃ³n)"
+                              placeholder="Precio CLP (vacío = Según evaluación)"
                             />
                             <input
                               type="text"
@@ -1539,7 +1670,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
           )
         )}
 
-        {/* ==================== TAB: EVALUACIÃ“N DE DAÃ‘OS (DyP + MECÃNICA) ==================== */}
+        {/* ==================== TAB: EVALUACIÓN DE DAÑOS (DyP + MECÁNICA) ==================== */}
         {activeTab === "damage" && canViewDamage && <AdminDamageEvaluation />}
 
         {/* ==================== TAB 4: SUPER ADMIN TEAM MANAGER ==================== */}
@@ -1548,7 +1679,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#009fe3]/10 text-[#009fe3] text-[10px] font-black uppercase tracking-widest mb-2">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Solo Super Admin Â· Supabase Auth</span>
+                <span>Solo Super Admin · Supabase Auth</span>
               </div>
               <h1 className="text-3xl font-extrabold text-[#0f172a] dark:text-white tracking-tight">
                 Usuarios y Accesos del Taller
@@ -1576,7 +1707,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                   <input
                     type="text"
                     required
-                    placeholder="Ej: RecepciÃ³n QM"
+                    placeholder="Ej: Recepción QM"
                     value={newUserName}
                     onChange={(e) => setNewUserName(e.target.value)}
                     className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
@@ -1584,7 +1715,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                    Correo electrÃ³nico *
+                    Correo electrónico *
                   </label>
                   <input
                     type="email"
@@ -1597,13 +1728,13 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#94a3b8] mb-1.5">
-                    ContraseÃ±a (mÃ­n. 6) *
+                    Contraseña (mín. 6) *
                   </label>
                   <input
                     type="password"
                     required
                     minLength={6}
-                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                    placeholder="••••••••"
                     value={newUserPass}
                     onChange={(e) => setNewUserPass(e.target.value)}
                     className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
@@ -1622,7 +1753,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                     }}
                     className="w-full h-10 px-3.5 rounded-[12px] bg-white dark:bg-[#161e2c] border border-[#e2e8f0] dark:border-[#1e293b] text-sm focus:outline-none focus:border-[#009fe3]"
                   >
-                    <option value="recepcion">RecepciÃ³n (Solo Agenda)</option>
+                    <option value="recepcion">Recepción (Solo Agenda)</option>
                     <option value="gerencia">Gerencia (Solo Reportes BI)</option>
                     <option value="admin">Admin Taller (Agenda, Servicios, Fotos)</option>
                     <option value="super_admin">Super Admin (Control Total)</option>
@@ -1637,7 +1768,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                 </label>
                 {newUserRole === "super_admin" ? (
                   <p className="text-xs text-[#009fe3] font-medium">
-                    Super Admin tiene acceso automÃ¡tico a todas las vistas, carga de CSVs y gestiÃ³n de equipo.
+                    Super Admin tiene acceso automático a todas las vistas, carga de CSVs y gestión de equipo.
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
@@ -1721,7 +1852,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                           </div>
                           {isSelf ? (
                             <span className="text-[11px] font-semibold text-slate-400 shrink-0">
-                              TÃº
+                              Tú
                             </span>
                           ) : (
                             <button
@@ -1783,7 +1914,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                         <th className="py-3 px-4">Usuario</th>
                         <th className="py-3 px-4">Rol</th>
                         <th className="py-3 px-4">Vistas habilitadas (clic para activar/quitar)</th>
-                        <th className="py-3 px-4">Ãšltimo acceso</th>
+                        <th className="py-3 px-4">Último acceso</th>
                         <th className="py-3 px-4 text-right">Acciones</th>
                       </tr>
                     </thead>
@@ -1861,7 +1992,7 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
                                 ? new Date(u.lastSignInAt).toLocaleString("es-CL", {
                                     timeZone: "America/Santiago",
                                   })
-                                : "Sin ingresos aÃºn"}
+                                : "Sin ingresos aún"}
                             </td>
                             <td className="py-3.5 px-4 text-right">
                               {isSelf ? (
@@ -1896,124 +2027,241 @@ export function AdminDashboard({ adminUser }: { adminUser: AdminSessionUser }) {
             <ShieldCheck className="w-8 h-8 text-[#009fe3] mx-auto" />
             <h2 className="text-base font-semibold text-[var(--text)]">Sin vistas asignadas</h2>
             <p className="text-xs text-[var(--text-2)]">
-              Tu cuenta aÃºn no tiene mÃ³dulos habilitados. Solicita a InformÃ¡tica activar tus permisos desde el panel de Equipo.
+              Tu cuenta aún no tiene módulos habilitados. Solicita a Informática activar tus permisos desde el panel de Equipo.
             </p>
           </div>
         )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       {/* ==================== MOBILE PWA BOTTOM TAB BAR ==================== */}
       {(isSuperAdmin || allowedViews.length > 1 || (canViewAppointments && isRecepcion)) && (
-        <nav
-          aria-label="NavegaciÃ³n mÃ³vil"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#0f1622]/95 backdrop-blur-md border-t border-[#e2e8f0] dark:border-[#1e293b] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] print:hidden"
-        >
-          <div className="max-w-md mx-auto flex items-center justify-around gap-1">
-            {canViewAppointments && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("appointments")}
-                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
-                  activeTab === "appointments"
-                    ? "text-[#009fe3]"
-                    : "text-[#64748b] dark:text-[#94a3b8]"
-                }`}
+        <>
+          <AnimatePresence>
+            {mobileMoreOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setMobileMoreOpen(false)}
+                className="lg:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-xs flex items-end justify-center p-3 pb-20"
               >
-                <CalendarDays className="w-5 h-5" />
-                <span>Agenda</span>
-              </button>
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 12 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-md rounded-2xl bg-white dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-3 shadow-2xl space-y-1.5"
+                >
+                  <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#64748b] dark:text-[#94a3b8]">
+                    Más módulos
+                  </div>
+                  {canViewShowcase && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("showcase");
+                        setMobileMoreOpen(false);
+                      }}
+                      className={`w-full min-h-[44px] flex items-center justify-between px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                        activeTab === "showcase"
+                          ? "bg-[#009fe3]/10 text-[#009fe3]"
+                          : "text-[#0f172a] dark:text-[#f8fafc] hover:bg-slate-100 dark:hover:bg-[#161e2c]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <ImageIcon className="w-4 h-4" />
+                        <span>Fotos del taller</span>
+                      </span>
+                      <span className="font-mono text-[11px] opacity-75">{works.length}</span>
+                    </button>
+                  )}
+                  {isSuperAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("team");
+                        setMobileMoreOpen(false);
+                      }}
+                      className={`w-full min-h-[44px] flex items-center justify-between px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                        activeTab === "team"
+                          ? "bg-[#009fe3]/10 text-[#009fe3]"
+                          : "text-[#0f172a] dark:text-[#f8fafc] hover:bg-slate-100 dark:hover:bg-[#161e2c]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Users className="w-4 h-4" />
+                        <span>Equipo y permisos</span>
+                      </span>
+                      <span className="font-mono text-[11px] opacity-75">{teamUsers.length}</span>
+                    </button>
+                  )}
+                </motion.div>
+              </motion.div>
             )}
+          </AnimatePresence>
 
-            {canViewAppointments && isRecepcion && allowedViews.length === 1 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("appointments");
-                  setCreateBookingSignal((n) => n + 1);
-                }}
-                className="flex items-center gap-1.5 px-4 h-10 rounded-full text-xs font-semibold text-white bg-[#009fe3] shadow-sm shadow-[#009fe3]/30 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Nueva cita</span>
-              </button>
-            )}
+          <nav
+            aria-label="Navegación móvil"
+            className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#0f1622]/95 backdrop-blur-md border-t border-[#e2e8f0] dark:border-[#1e293b] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] print:hidden"
+          >
+            <div className="max-w-md mx-auto flex items-center justify-around gap-1">
+              {canViewAppointments && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("appointments");
+                    setMobileMoreOpen(false);
+                  }}
+                  className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                    activeTab === "appointments"
+                      ? "text-[#009fe3]"
+                      : "text-[#64748b] dark:text-[#94a3b8]"
+                  }`}
+                >
+                  {activeTab === "appointments" && (
+                    <motion.span
+                      layoutId="adminMobileTabIndicator"
+                      className="absolute top-0 inset-x-2 h-[2px] bg-[#009fe3] rounded-full"
+                    />
+                  )}
+                  <CalendarDays className="w-5 h-5" />
+                  <span>Agenda</span>
+                </button>
+              )}
 
-            {canViewReports && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("reports")}
-                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
-                  activeTab === "reports"
-                    ? "text-[#009fe3]"
-                    : "text-[#64748b] dark:text-[#94a3b8]"
-                }`}
-              >
-                <TrendingUp className="w-5 h-5" />
-                <span>Reportes</span>
-              </button>
-            )}
+              {canViewAppointments && isRecepcion && allowedViews.length === 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("appointments");
+                    setCreateBookingSignal((n) => n + 1);
+                  }}
+                  className="flex items-center gap-1.5 px-4 h-11 rounded-xl text-xs font-semibold text-white bg-[#009fe3] shadow-sm cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Nueva cita</span>
+                </button>
+              )}
 
-            {canViewServices && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("services")}
-                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
-                  activeTab === "services"
-                    ? "text-[#009fe3]"
-                    : "text-[#64748b] dark:text-[#94a3b8]"
-                }`}
-              >
-                <Wrench className="w-5 h-5" />
-                <span>Servicios</span>
-              </button>
-            )}
+              {canViewReports && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("reports");
+                    setMobileMoreOpen(false);
+                  }}
+                  className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                    activeTab === "reports"
+                      ? "text-[#009fe3]"
+                      : "text-[#64748b] dark:text-[#94a3b8]"
+                  }`}
+                >
+                  {activeTab === "reports" && (
+                    <motion.span
+                      layoutId="adminMobileTabIndicator"
+                      className="absolute top-0 inset-x-2 h-[2px] bg-[#009fe3] rounded-full"
+                    />
+                  )}
+                  <TrendingUp className="w-5 h-5" />
+                  <span>Reportes</span>
+                </button>
+              )}
 
-            {canViewShowcase && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("showcase")}
-                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
-                  activeTab === "showcase"
-                    ? "text-[#009fe3]"
-                    : "text-[#64748b] dark:text-[#94a3b8]"
-                }`}
-              >
-                <ImageIcon className="w-5 h-5" />
-                <span>Fotos</span>
-              </button>
-            )}
+              {canViewServices && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("services");
+                    setMobileMoreOpen(false);
+                  }}
+                  className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                    activeTab === "services"
+                      ? "text-[#009fe3]"
+                      : "text-[#64748b] dark:text-[#94a3b8]"
+                  }`}
+                >
+                  {activeTab === "services" && (
+                    <motion.span
+                      layoutId="adminMobileTabIndicator"
+                      className="absolute top-0 inset-x-2 h-[2px] bg-[#009fe3] rounded-full"
+                    />
+                  )}
+                  <Wrench className="w-5 h-5" />
+                  <span>Servicios</span>
+                </button>
+              )}
 
-            {canViewDamage && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("damage")}
-                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
-                  activeTab === "damage"
-                    ? "text-[#009fe3]"
-                    : "text-[#64748b] dark:text-[#94a3b8]"
-                }`}
-              >
-                <ClipboardCheck className="w-5 h-5" />
-                <span>DaÃ±os</span>
-              </button>
-            )}
+              {canViewDamage && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("damage");
+                    setMobileMoreOpen(false);
+                  }}
+                  className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                    activeTab === "damage"
+                      ? "text-[#009fe3]"
+                      : "text-[#64748b] dark:text-[#94a3b8]"
+                  }`}
+                >
+                  {activeTab === "damage" && (
+                    <motion.span
+                      layoutId="adminMobileTabIndicator"
+                      className="absolute top-0 inset-x-2 h-[2px] bg-[#009fe3] rounded-full"
+                    />
+                  )}
+                  <ClipboardCheck className="w-5 h-5" />
+                  <span>Daños</span>
+                </button>
+              )}
 
-            {isSuperAdmin && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("team")}
-                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
-                  activeTab === "team"
-                    ? "text-[#009fe3]"
-                    : "text-[#64748b] dark:text-[#94a3b8]"
-                }`}
-              >
-                <Users className="w-5 h-5" />
-                <span>Equipo</span>
-              </button>
-            )}
-          </div>
-        </nav>
+              {isSuperAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => setMobileMoreOpen((v) => !v)}
+                  className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                    mobileMoreOpen || activeTab === "showcase" || activeTab === "team"
+                      ? "text-[#009fe3]"
+                      : "text-[#64748b] dark:text-[#94a3b8]"
+                  }`}
+                >
+                  {(activeTab === "showcase" || activeTab === "team") && (
+                    <motion.span
+                      layoutId="adminMobileTabIndicator"
+                      className="absolute top-0 inset-x-2 h-[2px] bg-[#009fe3] rounded-full"
+                    />
+                  )}
+                  <MoreHorizontal className="w-5 h-5" />
+                  <span>Más</span>
+                </button>
+              ) : (
+                canViewShowcase && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("showcase")}
+                    className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-xl text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                      activeTab === "showcase"
+                        ? "text-[#009fe3]"
+                        : "text-[#64748b] dark:text-[#94a3b8]"
+                    }`}
+                  >
+                    {activeTab === "showcase" && (
+                      <motion.span
+                        layoutId="adminMobileTabIndicator"
+                        className="absolute top-0 inset-x-2 h-[2px] bg-[#009fe3] rounded-full"
+                      />
+                    )}
+                    <ImageIcon className="w-5 h-5" />
+                    <span>Fotos</span>
+                  </button>
+                )
+              )}
+            </div>
+          </nav>
+        </>
       )}
     </div>
   );

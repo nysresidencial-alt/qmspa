@@ -1,23 +1,26 @@
 "use client";
 
 import { ReactNode } from "react";
-import { motion, useScroll, useSpring } from "framer-motion";
+import { motion, useScroll, useSpring, useReducedMotion } from "framer-motion";
 
 const EASE_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export function ScrollProgressBar() {
+  const prefersReduced = useReducedMotion();
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
-    stiffness: 180,
-    damping: 28,
+    stiffness: 200,
+    damping: 30,
     restDelta: 0.001,
   });
+
+  if (prefersReduced) return null;
 
   return (
     <motion.div
       aria-hidden="true"
       style={{ scaleX }}
-      className="fixed top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#009fe3] via-[#38bdf8] to-[#009fe3] origin-left z-50 pointer-events-none"
+      className="fixed top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-[#009fe3] via-[#38bdf8] to-[#009fe3] origin-left z-50 pointer-events-none"
     />
   );
 }
@@ -37,10 +40,16 @@ export function ScrollReveal({
   className = "",
   direction = "up",
   delay = 0,
-  duration = 0.7,
-  distance = 32,
+  duration = 0.5,
+  distance = 18,
   scale = 1,
 }: ScrollRevealProps) {
+  const prefersReduced = useReducedMotion();
+
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
   const offset = {
     up: { x: 0, y: distance },
     down: { x: 0, y: -distance },
@@ -71,8 +80,14 @@ interface StaggerContainerProps {
 export function StaggerContainer({
   children,
   className = "",
-  staggerDelay = 0.08,
+  staggerDelay = 0.06,
 }: StaggerContainerProps) {
+  const prefersReduced = useReducedMotion();
+
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
   return (
     <motion.div
       initial="hidden"
@@ -99,15 +114,21 @@ interface StaggerItemProps {
 }
 
 export function StaggerItem({ children, className = "" }: StaggerItemProps) {
+  const prefersReduced = useReducedMotion();
+
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: 28, scale: 0.98 },
+        hidden: { opacity: 0, y: 16, scale: 0.99 },
         visible: {
           opacity: 1,
           y: 0,
           scale: 1,
-          transition: { duration: 0.6, ease: EASE_SMOOTH },
+          transition: { duration: 0.45, ease: EASE_SMOOTH },
         },
       }}
       className={className}

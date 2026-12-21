@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Share, PlusSquare, X, Smartphone } from "lucide-react";
+import { Download, Share, PlusSquare, X, Smartphone, RefreshCw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -14,14 +14,29 @@ export function PwaInstallControl() {
   const [isStandalone, setIsStandalone] = useState(true);
   const [isIos, setIsIos] = useState(false);
   const [showIosGuide, setShowIosGuide] = useState(false);
+  const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // Register service worker scoped to /admin
+    // Register service worker scoped to /admin and listen for updates
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js", { scope: "/admin" })
+        .then((registration) => {
+          if (registration.waiting) {
+            setWaitingWorker(registration.waiting);
+          }
+          registration.addEventListener("updatefound", () => {
+            const newWorker = registration.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener("statechange", () => {
+              if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+                setWaitingWorker(newWorker);
+              }
+            });
+          });
+        })
         .catch(() => {
           // Non-fatal in dev or restricted browsers
         });
@@ -55,6 +70,27 @@ export function PwaInstallControl() {
     };
   }, []);
 
+  const handleApplyUpdate = () => {
+    if (!waitingWorker) return;
+    waitingWorker.postMessage({ type: "SKIP_WAITING" });
+    window.location.reload();
+  };
+
+  if (waitingWorker) {
+    return (
+      <button
+        type="button"
+        onClick={handleApplyUpdate}
+        className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-3 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer whitespace-nowrap"
+        title="Hay una nueva versión de QM Equipo disponible"
+      >
+        <RefreshCw className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">Actualizar App</span>
+        <span className="sm:hidden">Actualizar</span>
+      </button>
+    );
+  }
+
   if (isStandalone) return null;
 
   const canInstall = Boolean(deferredPrompt) || isIos;
@@ -80,7 +116,7 @@ export function PwaInstallControl() {
       <button
         type="button"
         onClick={handleClick}
-        className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-3 rounded-full text-xs font-semibold text-[#009fe3] dark:text-[#38bdf8] bg-[#009fe3]/10 border border-[#009fe3]/25 hover:bg-[#009fe3]/18 transition-colors cursor-pointer whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-3 rounded-lg text-xs font-semibold text-[#009fe3] dark:text-[#38bdf8] bg-[#009fe3]/10 border border-[#009fe3]/25 hover:bg-[#009fe3]/18 transition-colors cursor-pointer whitespace-nowrap"
         title="Instalar QM Equipo como app en tu celular o computador"
       >
         <Download className="w-3.5 h-3.5" />
@@ -101,7 +137,7 @@ export function PwaInstallControl() {
               initial={{ opacity: 0, y: 20, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
-              transition={{ duration: 0.2 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-sm rounded-2xl bg-[var(--surface)] border border-[var(--line)] p-5 shadow-2xl space-y-4"
             >
@@ -123,6 +159,7 @@ export function PwaInstallControl() {
                   type="button"
                   onClick={() => setShowIosGuide(false)}
                   className="p-1 text-[var(--text-3)] hover:text-[var(--text)] cursor-pointer"
+                  aria-label="Cerrar guía"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -161,7 +198,7 @@ export function PwaInstallControl() {
               <button
                 type="button"
                 onClick={() => setShowIosGuide(false)}
-                className="w-full h-9 rounded-xl bg-[#009fe3] hover:bg-[#0088c6] text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="w-full h-9 rounded-lg bg-[#009fe3] hover:bg-[#0088c6] text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 Entendido
               </button>

@@ -62,7 +62,7 @@ export function AdminLogin() {
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         className="w-full max-w-md mx-auto my-auto py-10 relative z-10"
       >
-        <div className="rounded-[26px] bg-white dark:bg-[#101620] border border-slate-200 dark:border-slate-800 p-7 sm:p-9 shadow-2xl shadow-slate-900/5 space-y-6">
+        <div className="rounded-2xl bg-white dark:bg-[#101620] border border-slate-200 dark:border-slate-800 p-7 sm:p-9 shadow-lg shadow-slate-900/5 space-y-6">
           {/* Logo & Title */}
           <div className="text-center space-y-3">
             <div className="relative h-12 w-36 mx-auto">
@@ -76,13 +76,13 @@ export function AdminLogin() {
               />
             </div>
 
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#009fe3]/10 border border-[#009fe3]/25 text-[#009fe3] text-[10px] font-black uppercase tracking-widest">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#009fe3]/10 border border-[#009fe3]/25 text-[#009fe3] text-[10px] font-bold uppercase tracking-widest">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>QM Equipo · Colaboradores</span>
             </div>
 
             <div>
-              <h1 className="text-2xl font-black text-[#0f172a] dark:text-white tracking-tight">
+              <h1 className="text-2xl font-extrabold text-[#0f172a] dark:text-white tracking-tight">
                 Acceso Colaboradores
               </h1>
               <p className="text-xs text-[#64748b] dark:text-[#94a3b8] mt-1">

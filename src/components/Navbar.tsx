@@ -4,17 +4,37 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Menu, X, Lock } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { ThemeToggle } from "./ThemeToggle";
+
+const NAV_LINKS = [
+  { href: "#services", id: "services", label: "SERVICIOS" },
+  { href: "#cases", id: "cases", label: "TRABAJOS" },
+  { href: "#reviews", id: "reviews", label: "OPINIONES" },
+  { href: "#booking", id: "booking", label: "CITA" },
+  { href: "#visit", id: "visit", label: "VISÍTANOS" },
+];
 
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>("");
 
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
+      const scrollPos = window.scrollY + 140;
+      let current = "";
+      for (const link of NAV_LINKS) {
+        const el = document.getElementById(link.id);
+        if (el && el.offsetTop <= scrollPos) {
+          current = link.id;
+        }
+      }
+      setActiveSection(current);
     };
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -46,22 +66,30 @@ export function Navbar() {
             </div>
 
             {/* Center: Desktop Nav */}
-            <nav className="hidden md:flex items-center justify-center gap-7 lg:gap-8 text-[12.5px] font-bold tracking-[0.14em] uppercase text-[#1e293b] dark:text-[#f1f5f9]">
-              <a href="#services" className="hover:text-[#009fe3] transition-colors">
-                SERVICIOS
-              </a>
-              <a href="#cases" className="hover:text-[#009fe3] transition-colors">
-                TRABAJOS
-              </a>
-              <a href="#reviews" className="hover:text-[#009fe3] transition-colors">
-                OPINIONES
-              </a>
-              <a href="#booking" className="hover:text-[#009fe3] transition-colors">
-                CITA
-              </a>
-              <a href="#visit" className="hover:text-[#009fe3] transition-colors">
-                VISÍTANOS
-              </a>
+            <nav className="hidden md:flex items-center justify-center gap-7 lg:gap-8 text-[12px] font-bold tracking-[0.12em] uppercase text-[#1e293b] dark:text-[#f1f5f9]">
+              {NAV_LINKS.map((link) => {
+                const isActive = activeSection === link.id;
+                return (
+                  <a
+                    key={link.id}
+                    href={link.href}
+                    className={`relative py-1 transition-colors ${
+                      isActive
+                        ? "text-[#009fe3]"
+                        : "hover:text-[#009fe3]"
+                    }`}
+                  >
+                    {link.label}
+                    {isActive && (
+                      <motion.span
+                        layoutId="navActiveUnderline"
+                        className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[#009fe3] rounded-full"
+                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      />
+                    )}
+                  </a>
+                );
+              })}
             </nav>
 
             {/* Right: Actions & Theme Toggle */}
@@ -70,7 +98,7 @@ export function Navbar() {
 
               <Link
                 href="/admin"
-                className="hidden sm:inline-flex items-center gap-1.5 h-[36px] px-3.5 rounded-full text-[11px] font-bold uppercase tracking-wider text-[#334155] dark:text-[#94a3b8] hover:text-[#009fe3] dark:hover:text-[#38bdf8] bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-[#1e293b] hover:border-[#009fe3]/50 transition-all"
+                className="hidden sm:inline-flex items-center gap-1.5 h-[36px] px-3.5 rounded-lg text-[11px] font-bold uppercase tracking-wider text-[#334155] dark:text-[#94a3b8] hover:text-[#009fe3] dark:hover:text-[#38bdf8] bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-[#1e293b] hover:border-[#009fe3]/50 transition-all"
                 title="Acceso para colaboradores del taller QM"
               >
                 <Lock className="h-3 w-3 text-[#009fe3]" />
@@ -79,7 +107,7 @@ export function Navbar() {
 
               <a
                 href="#booking"
-                className="hidden sm:inline-flex items-center justify-center h-[38px] px-5 rounded-full text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] transition-all shadow-md shadow-[#009fe3]/25 active:scale-95 whitespace-nowrap"
+                className="hidden sm:inline-flex items-center justify-center h-[36px] px-5 rounded-lg text-xs font-bold text-white bg-[#009fe3] hover:bg-[#0088c6] transition-all shadow-sm active:scale-[0.98] whitespace-nowrap"
               >
                 Reservar hora
               </a>
@@ -98,8 +126,15 @@ export function Navbar() {
       </header>
 
       {/* Fullscreen Mobile Drawer */}
-      {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-50 bg-white dark:bg-[#090d12] flex flex-col justify-between p-5 sm:p-10 md:hidden animate-in fade-in duration-200 overflow-y-auto">
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-0 z-50 bg-white dark:bg-[#090d12] flex flex-col justify-between p-5 sm:p-10 md:hidden overflow-y-auto"
+          >
           <div className="flex items-center justify-between pb-5 border-b border-[#e2e8f0] dark:border-[#1e293b] shrink-0">
             <div className="relative h-10 w-32">
               <Image
@@ -186,8 +221,9 @@ export function Navbar() {
               <p>WhatsApp: +56 9 6393 6698</p>
             </div>
           </div>
-        </div>
-      )}
+        </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

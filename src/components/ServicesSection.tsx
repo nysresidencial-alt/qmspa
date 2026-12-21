@@ -137,9 +137,9 @@ export function ServicesSection() {
                   <article
                     key={svc.id}
                     onClick={() => setOpenCardId(svc.id)}
-                    className={`relative rounded-[22px] sm:rounded-[24px] overflow-hidden cursor-pointer select-none transition-all duration-700 ease-in-out flex flex-col justify-between p-5 sm:p-8 shadow-md ${
+                    className={`relative rounded-2xl overflow-hidden cursor-pointer select-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] flex flex-col justify-between p-5 sm:p-8 shadow-sm ${
                       isOpen
-                        ? "md:flex-[3.5] min-h-[420px] h-auto md:h-full ring-2 ring-[#009fe3] shadow-xl shadow-[#009fe3]/20"
+                        ? "md:flex-[3.5] min-h-[420px] h-auto md:h-full border-2 border-[#009fe3] shadow-lg shadow-slate-900/15"
                         : "md:flex-1 min-h-[104px] md:h-full opacity-90 hover:opacity-100 border border-slate-200 dark:border-[#1e293b]"
                     }`}
                     style={{
@@ -161,9 +161,9 @@ export function ServicesSection() {
                           </span>
                         )}
                         <div
-                          className={`w-[44px] h-[44px] rounded-full border flex items-center justify-center transition-all duration-300 ${
+                          className={`w-[42px] h-[42px] rounded-full border flex items-center justify-center transition-all duration-300 ${
                             isOpen
-                              ? "bg-[#009fe3] border-[#009fe3] text-white rotate-0 shadow-lg shadow-[#009fe3]/50 scale-105"
+                              ? "bg-[#009fe3] border-[#009fe3] text-white shadow-sm"
                               : "bg-black/40 border-white/40 text-white hover:border-white"
                           }`}
                         >

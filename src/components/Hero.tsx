@@ -1,15 +1,40 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { ShieldCheck, Flame, Wrench, Sparkles, ArrowRight } from "lucide-react";
 
 const processBeats = [
-  { id: "danado", num: "01", label: "DAÑADO" },
-  { id: "chapa", num: "02", label: "CHAPA" },
-  { id: "pintura", num: "03", label: "PINTURA" },
-  { id: "pulido", num: "04", label: "PULIDO" },
-  { id: "terminado", num: "05", label: "TERMINADO" },
+  {
+    id: "danado",
+    num: "01",
+    label: "INGRESO",
+    detail: "Recepción técnica con inventario fotográfico, scanner OBD-II y presupuesto transparente.",
+  },
+  {
+    id: "chapa",
+    num: "02",
+    label: "CHAPA",
+    detail: "Enderezado estructural en cancha de estiraje y cuadratura milimétrica de carrocería.",
+  },
+  {
+    id: "pintura",
+    num: "03",
+    label: "PINTURA",
+    detail: "Tintometría computarizada OEM y aplicación en cabina presurizada al horno a 60 °C.",
+  },
+  {
+    id: "pulido",
+    num: "04",
+    label: "PULIDO",
+    detail: "Corrección de barniz, pulido espejo y sellado cerámico de protección UV.",
+  },
+  {
+    id: "terminado",
+    num: "05",
+    label: "TERMINADO",
+    detail: "Control de calidad final, prueba en ruta y entrega garantizada en 9 Norte 1040.",
+  },
 ];
 
 export function Hero() {
@@ -36,22 +61,22 @@ export function Hero() {
           <div className="lg:col-span-7 max-w-2xl">
             {/* Brand Pill */}
             <motion.div
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-black tracking-[0.16em] uppercase text-[#009fe3] bg-[#009fe3]/10 border border-[#009fe3]/25 mb-6"
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="inline-flex items-center gap-2 px-3 py-1 rounded-md text-[11px] font-bold tracking-[0.14em] uppercase text-[#009fe3] bg-[#009fe3]/8 border border-[#009fe3]/25 mb-5"
             >
-              <span className="w-2 h-2 rounded-full bg-[#009fe3] animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#009fe3]" />
               <span>QUALITY MAULE · TALCA, CHILE</span>
             </motion.div>
 
-            {/* Giant Title with guaranteed high contrast */}
-            <h1 className="text-[42px] sm:text-7xl lg:text-[88px] font-black tracking-[-0.04em] leading-[0.95] mb-5 sm:mb-6">
+            {/* Formal High-Contrast Display Title */}
+            <h1 className="text-[38px] sm:text-6xl lg:text-[74px] font-extrabold tracking-[-0.03em] leading-[1.02] mb-5 sm:mb-6">
               <span className="block overflow-hidden">
                 <motion.span
-                  initial={{ y: "105%" }}
+                  initial={{ y: "100%" }}
                   animate={{ y: 0 }}
-                  transition={{ duration: 0.75, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.6, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
                   className="block text-[#0f172a] dark:text-[#f8fafc]"
                 >
                   Devolvemos
@@ -59,9 +84,9 @@ export function Hero() {
               </span>
               <span className="block overflow-hidden">
                 <motion.span
-                  initial={{ y: "105%" }}
+                  initial={{ y: "100%" }}
                   animate={{ y: 0 }}
-                  transition={{ duration: 0.75, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.6, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
                   className="block text-[#009fe3] mt-1"
                 >
                   la vida a tu vehículo
@@ -108,21 +133,21 @@ export function Hero() {
 
             {/* CTAs */}
             <motion.div
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.44, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4"
+              transition={{ duration: 0.5, delay: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-3.5"
             >
               <a
                 href="#booking"
-                className="h-[52px] px-8 rounded-full font-bold text-sm text-white bg-[#009fe3] hover:bg-[#0088c6] transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#009fe3]/30 active:scale-95"
+                className="h-[48px] px-7 rounded-xl font-bold text-sm text-white bg-[#009fe3] hover:bg-[#0088c6] transition-all flex items-center justify-center gap-2 shadow-sm active:scale-[0.98]"
               >
                 <span>Reservar hora en taller</span>
                 <ArrowRight className="w-4 h-4" />
               </a>
               <a
                 href="#cases"
-                className="h-[52px] px-7 rounded-full font-bold text-sm text-[#0f172a] dark:text-[#f8fafc] border-2 border-slate-300 dark:border-slate-700 hover:border-[#009fe3] dark:hover:border-[#009fe3] transition-all flex items-center justify-center active:scale-95 bg-white dark:bg-transparent shadow-sm"
+                className="h-[48px] px-6 rounded-xl font-bold text-sm text-[#0f172a] dark:text-[#f8fafc] border border-slate-300 dark:border-slate-700 hover:border-[#009fe3] dark:hover:border-[#009fe3] transition-all flex items-center justify-center active:scale-[0.98] bg-white dark:bg-[#101620]"
               >
                 Ver nuestros trabajos
               </a>
@@ -136,7 +161,7 @@ export function Hero() {
             transition={{ duration: 0.8, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-5 relative"
           >
-            <div className="relative rounded-[24px] overflow-hidden bg-slate-900 border-2 border-slate-200 dark:border-slate-800 shadow-2xl group">
+            <div className="relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl group">
               <div className="aspect-[4/3] sm:aspect-[16/11] relative">
                 <img
                   src="https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1200&q=80"
@@ -169,12 +194,12 @@ export function Hero() {
         </div>
       </div>
 
-      {/* Bottom Bar: Process Beats & Desliza Cue */}
-      <div className="max-w-[1320px] mx-auto px-4 sm:px-8 w-full relative z-10 pt-8 sm:pt-12 border-t border-slate-200 dark:border-slate-800">
+      {/* Bottom Bar: Interactive Process Beats & Desliza Cue */}
+      <div className="max-w-[1320px] mx-auto px-4 sm:px-8 w-full relative z-10 pt-7 sm:pt-10 border-t border-slate-200 dark:border-slate-800 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           {/* Process Beats Sequence */}
-          <div className="flex items-center gap-2 sm:gap-6 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
-            <span className="text-[10px] font-black tracking-widest uppercase text-[#94a3b8] mr-2 hidden md:inline">
+          <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+            <span className="text-[10px] font-bold tracking-widest uppercase text-[#64748b] dark:text-[#94a3b8] mr-1 hidden md:inline">
               PROCESO:
             </span>
             {processBeats.map((beat) => {
@@ -182,28 +207,57 @@ export function Hero() {
               return (
                 <button
                   key={beat.id}
+                  type="button"
                   onClick={() => setActiveBeat(beat.id)}
-                  className={`inline-flex items-center gap-1.5 text-xs font-black tracking-wider uppercase px-3 py-1 rounded-full transition-all whitespace-nowrap ${
+                  className={`relative inline-flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                     isActive
-                      ? "bg-[#009fe3] text-white shadow-md shadow-[#009fe3]/25"
-                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+                      ? "text-white"
+                      : "text-[#475569] dark:text-[#94a3b8] hover:text-[#0f172a] dark:hover:text-white bg-slate-100 dark:bg-[#161e2c] border border-slate-200 dark:border-slate-800"
                   }`}
                 >
-                  <span className="text-[10px] opacity-75">{beat.num}</span>
-                  <span>{beat.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="heroBeatIndicator"
+                      className="absolute inset-0 bg-[#009fe3] rounded-lg shadow-sm"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    />
+                  )}
+                  <span className="relative z-10 text-[10px] font-mono opacity-80">{beat.num}</span>
+                  <span className="relative z-10">{beat.label}</span>
                 </button>
               );
             })}
           </div>
 
           {/* Scroll cue */}
-          <div className="hidden lg:flex items-center gap-3 text-[10px] font-black tracking-[0.2em] text-[#475569] dark:text-[#94a3b8] uppercase">
+          <div className="hidden lg:flex items-center gap-3 text-[10px] font-bold tracking-[0.2em] text-[#475569] dark:text-[#94a3b8] uppercase">
             <span className="w-[1.5px] h-6 bg-[#cbd5e1] dark:bg-[#1e293b] relative overflow-hidden block">
               <span className="absolute inset-0 bg-[#009fe3] animate-ar-cue" />
             </span>
             <span>DESLIZA</span>
           </div>
         </div>
+
+        {/* Active Stage Technical Summary */}
+        <AnimatePresence mode="wait">
+          {processBeats
+            .filter((b) => b.id === activeBeat)
+            .map((beat) => (
+              <motion.p
+                key={beat.id}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="text-xs sm:text-[13px] font-medium text-[#475569] dark:text-[#94a3b8]"
+              >
+                <span className="font-mono font-semibold text-[#009fe3] mr-2">
+                  {beat.num} · {beat.label}:
+                </span>
+                {beat.detail}
+              </motion.p>
+            ))}
+        </AnimatePresence>
       </div>
     </section>
   );
