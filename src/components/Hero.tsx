@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShieldCheck, Flame, Wrench, Sparkles, ArrowRight } from "lucide-react";
 
@@ -45,14 +46,27 @@ export function Hero() {
       id="top"
       className="relative min-h-[96svh] flex flex-col justify-between pt-32 sm:pt-36 pb-12 sm:pb-16 bg-white dark:bg-[#090d12] transition-colors overflow-hidden"
     >
-      {/* Background Tech Canvas: Clean, high-tech automotive precision without foggy wash */}
-      <div className="absolute inset-0 pointer-events-none select-none z-0">
+      {/* Background Tech Canvas: Retouched QM Workshop Facade + Subtle Dark Atmospheric Overlay */}
+      <div className="absolute inset-0 pointer-events-none select-none z-0 overflow-hidden">
+        {/* Retouched QM Workshop Facade */}
+        <Image
+          src="/local-qm-hero.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center opacity-[0.16] dark:opacity-[0.22] grayscale-[30%] brightness-[0.65] contrast-[1.12] scale-[1.02]"
+        />
+
+        {/* Atmospheric contrast veil (keeps Hero copy crisp in both light & dark modes) */}
+        <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/75 to-white/55 dark:from-[#090d12]/90 dark:via-[#090d12]/72 dark:to-[#090d12]/50" />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/60 via-transparent to-white dark:from-[#090d12]/55 dark:via-transparent dark:to-[#090d12]" />
+
         {/* Subtle grid pattern */}
-        <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1.2px,transparent_1.2px)] [background-size:28px_28px] opacity-40 dark:opacity-10" />
+        <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1.2px,transparent_1.2px)] [background-size:28px_28px] opacity-25 dark:opacity-10" />
 
         {/* Soft Ambient Light Glows */}
         <div className="absolute -top-24 right-0 w-[600px] h-[600px] bg-[#009fe3]/10 dark:bg-[#00a8f3]/15 rounded-full blur-[140px]" />
-        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-slate-200/50 dark:bg-slate-800/20 rounded-full blur-[140px]" />
       </div>
 
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8 w-full relative z-10 my-auto">
