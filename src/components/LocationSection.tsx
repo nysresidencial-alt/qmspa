@@ -26,56 +26,38 @@ export function LocationSection() {
 
         {/* Grid (Map + Info) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
-          {/* Left: Custom Vector Map (7 cols) */}
+          {/* Left: Interactive Google Maps Embed (7 cols) */}
           <ScrollReveal direction="right" delay={0.1} className="lg:col-span-7 flex">
-          <div className="w-full rounded-[24px] overflow-hidden bg-[#f1f5f9] dark:bg-[#121214] border border-[#e2e8f0] dark:border-[#1e293b] relative min-h-[300px] sm:min-h-[440px] flex items-center justify-center p-6 group shadow-sm">
-            {/* Styled Map Roads and Blocks SVG */}
-            <svg
-              viewBox="0 0 800 460"
-              className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none opacity-85"
-            >
-              {/* Blocks */}
-              <rect x="20" y="20" width="160" height="90" rx="10" className="fill-white dark:fill-[#17181a]" />
-              <rect x="210" y="20" width="220" height="90" rx="10" className="fill-white dark:fill-[#17181a]" />
-              <rect x="460" y="20" width="310" height="90" rx="10" className="fill-white dark:fill-[#17181a]" />
+          <div className="w-full rounded-2xl overflow-hidden bg-[#f1f5f9] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] relative min-h-[340px] sm:min-h-[460px] shadow-sm">
+            <iframe
+              title="Ubicación Quality Maule SpA - Calle 9 Norte 1040, Talca"
+              src="https://maps.google.com/maps?q=9+Norte+1040,+Talca,+Chile&t=&z=16&ie=UTF8&iwloc=&output=embed"
+              className="absolute inset-0 w-full h-full border-0 dark:brightness-[0.88] dark:contrast-[1.05]"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
 
-              <rect x="20" y="140" width="160" height="150" rx="10" className="fill-white dark:fill-[#17181a]" />
-              <rect x="210" y="140" width="220" height="150" rx="10" className="fill-[#e0f2fe]/40 dark:fill-[#191a1d]" />
-              <rect x="460" y="140" width="310" height="150" rx="10" className="fill-white dark:fill-[#17181a]" />
-
-              <rect x="20" y="320" width="360" height="120" rx="10" className="fill-white dark:fill-[#17181a]" />
-              <rect x="410" y="320" width="360" height="120" rx="10" className="fill-white dark:fill-[#17181a]" />
-
-              {/* Streets (Avenidas de Talca) */}
-              <line x1="0" y1="125" x2="800" y2="125" stroke="#cbd5e1" strokeWidth="20" className="dark:stroke-[#2a2a2e]" />
-              <line x1="0" y1="305" x2="800" y2="305" stroke="#cbd5e1" strokeWidth="20" className="dark:stroke-[#2a2a2e]" />
-              <line x1="195" y1="0" x2="195" y2="460" stroke="#cbd5e1" strokeWidth="20" className="dark:stroke-[#232327]" />
-              <line x1="445" y1="0" x2="445" y2="460" stroke="#94a3b8" strokeWidth="26" className="dark:stroke-[#2a2a2e]" />
-
-              {/* 9 Norte Road Label */}
-              <text x="50" y="129" fill="#475569" fontSize="11" fontWeight="700" letterSpacing="0.1em">
-                CALLE 9 NORTE (POLO AUTOMOTRIZ TALCA)
-              </text>
-              <text x="450" y="220" fill="#475569" fontSize="10" fontWeight="700" letterSpacing="0.08em" transform="rotate(90 450,220)">
-                2 ORIENTE
-              </text>
-            </svg>
-
-            {/* Glowing Workshop Map Pin */}
+            {/* Floating Workshop Pin Badge */}
             <a
               href="https://maps.google.com/?q=9+Norte+1040+Talca"
               target="_blank"
               rel="noopener noreferrer"
-              className="relative z-10 flex flex-col items-center group-hover:scale-105 transition-transform"
+              className="absolute bottom-4 left-4 z-10 inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/95 dark:bg-[#101620]/95 backdrop-blur-md border border-[#e2e8f0] dark:border-[#1e293b] shadow-lg hover:border-[#009fe3] transition-all group"
             >
-              <div className="relative flex items-center justify-center">
-                <span className="w-12 h-12 rounded-full bg-[#009fe3]/25 animate-ping absolute" />
-                <div className="w-11 h-11 rounded-full bg-[#009fe3] text-white flex items-center justify-center shadow-2xl shadow-[#009fe3]/50">
-                  <MapPin className="w-5 h-5" />
-                </div>
-              </div>
-              <span className="mt-2.5 px-4 py-1.5 rounded-full text-xs font-black text-[#2d3139] bg-white group-hover:bg-[#009fe3] group-hover:text-white transition-colors shadow-lg border border-[#e2e8f0]">
-                Quality Maule SpA
+              <span className="relative flex items-center justify-center">
+                <span className="w-6 h-6 rounded-full bg-[#009fe3]/25 animate-ping absolute" />
+                <span className="w-7 h-7 rounded-lg bg-[#009fe3] text-white flex items-center justify-center shadow-xs">
+                  <MapPin className="w-3.5 h-3.5" />
+                </span>
+              </span>
+              <span className="text-left leading-tight">
+                <span className="block text-xs font-bold text-[#0f172a] dark:text-[#f8fafc] group-hover:text-[#009fe3] transition-colors">
+                  Quality Maule SpA
+                </span>
+                <span className="block text-[10px] font-medium text-[#64748b] dark:text-[#94a3b8]">
+                  9 Norte 1040 · Abrir en Maps
+                </span>
               </span>
             </a>
           </div>
@@ -83,7 +65,7 @@ export function LocationSection() {
 
           {/* Right: Info Panel (5 cols) */}
           <ScrollReveal direction="left" delay={0.18} className="lg:col-span-5 flex">
-          <div className="w-full flex flex-col justify-between space-y-8 rounded-[24px] bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-7 sm:p-9 shadow-sm">
+          <div className="w-full flex flex-col justify-between space-y-8 rounded-2xl bg-[#f8fafc] dark:bg-[#101620] border border-[#e2e8f0] dark:border-[#1e293b] p-7 sm:p-9 shadow-sm">
             <div className="space-y-6">
               <div>
                 <span className="ar-label block mb-1 text-[#009fe3]">DIRECCIÓN</span>
