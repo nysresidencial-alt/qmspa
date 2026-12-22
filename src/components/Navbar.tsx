@@ -217,7 +217,7 @@ export function Navbar() {
               Reservar hora
             </a>
             <div className="text-xs text-[#64748b] dark:text-[#8c8c93] space-y-1 text-center">
-              <p>Calle 9 Nte. 1040, Talca · Lun–vie: 8:30–18:00</p>
+              <p>Calle 9 Nte. 1040, Talca · Lun–vie: 8:30–18:15</p>
               <p>WhatsApp: +56 9 6393 6698</p>
             </div>
           </div>

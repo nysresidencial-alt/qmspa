@@ -81,9 +81,9 @@ export function LocationSection() {
                 <span className="ar-label block mb-1.5 text-[#009fe3]">HORARIO DE ATENCIÓN</span>
                 <div className="grid grid-cols-2 gap-y-1.5 text-sm">
                   <span className="text-[#475569] dark:text-[#94a3b8]">Lunes a viernes</span>
-                  <span className="font-bold text-[#0f172a] dark:text-[#f8fafc] text-right">08:30 – 18:00</span>
-                  <span className="text-[#475569] dark:text-[#94a3b8]">Sábado</span>
-                  <span className="font-bold text-[#0f172a] dark:text-[#f8fafc] text-right">08:30 – 13:00</span>
+                  <span className="font-bold text-[#0f172a] dark:text-[#f8fafc] text-right">08:30 – 18:15</span>
+                  <span className="text-[#94a3b8]">Sábado</span>
+                  <span className="text-[#94a3b8] text-right">Cerrado</span>
                   <span className="text-[#94a3b8]">Domingo</span>
                   <span className="text-[#94a3b8] text-right">Cerrado</span>
                 </div>

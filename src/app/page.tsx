@@ -46,17 +46,11 @@ const JSON_LD = {
           "@type": "OpeningHoursSpecification",
           dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
           opens: "08:30",
-          closes: "18:00",
-        },
-        {
-          "@type": "OpeningHoursSpecification",
-          dayOfWeek: ["Saturday"],
-          opens: "08:30",
-          closes: "13:00",
+          closes: "18:15",
         },
       ],
       sameAs: [
-        "https://www.instagram.com/qualitymaule.spa/",
+        "https://www.instagram.com/qm_mecanicadyp/",
         "https://www.facebook.com/qualitymaule.spa/",
       ],
       hasOfferCatalog: {
@@ -135,7 +129,7 @@ const JSON_LD = {
           name: "¿Cuál es el horario de atención de Quality Maule SpA?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Atendemos de lunes a viernes de 08:30 a 18:00 horas y los sábados de 08:30 a 13:00 horas. Domingos cerrado.",
+            text: "Atendemos de lunes a viernes de 08:30 a 18:15 horas. Sábados y domingos cerrado.",
           },
         },
         {
