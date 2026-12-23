@@ -295,12 +295,11 @@ export function AdminVehicleAssessment() {
                 body={body}
                 make={make}
                 model={model}
-                year={year}
-                bodyColor={color}
                 damage={damageSeverity}
                 view={view.name}
                 onPartClick={togglePart}
                 onHoverPart={setHoverLabel}
+                onSwitchTo3D={() => setViewerMode("3d")}
               />
             ) : (
               <VehicleViewer3D
@@ -355,7 +354,7 @@ export function AdminVehicleAssessment() {
           </div>
           <p className="text-[11px] text-[#64748b] dark:text-[#94a3b8]">
             {viewerMode === "2d"
-              ? "Vistas reales vía CarImagesAPI + zonas clickeables por carrocería conectadas a la guía de precios."
+              ? "Fotos limpias por vista + zonas clickeables conectadas a la guía de precios."
               : "Modelo referencial según carrocería (no es el modelo exacto). Las piezas coinciden con las de la guía de precios."}
           </p>
         </div>
