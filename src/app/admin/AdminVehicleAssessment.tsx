@@ -22,6 +22,7 @@ import {
 } from "@/lib/vehicleModel";
 import { fetchMakes, fetchModels } from "@/lib/vehicleApi";
 import { VehicleViewer3D, type ViewCommand, type ViewName } from "./VehicleViewer3D";
+import { VehicleViewer2D } from "./VehicleViewer2D";
 import {
   LoadPriceModal,
   RangeBadge,
@@ -126,7 +127,8 @@ export function AdminVehicleAssessment() {
 
   // Daños
   const [damage, setDamage] = useState<Record<string, DamageItem>>({});
-  const [view, setView] = useState<ViewCommand>({ name: "iso", nonce: 0 });
+  const [viewerMode, setViewerMode] = useState<"2d" | "3d">("2d");
+  const [view, setView] = useState<ViewCommand>({ name: "left", nonce: 0 });
   const [hoverLabel, setHoverLabel] = useState<string | null>(null);
   const [loader, setLoader] = useState<LoaderPrefill | null>(null);
   const [copied, setCopied] = useState(false);
@@ -250,6 +252,18 @@ export function AdminVehicleAssessment() {
         <div className={`${card} p-3 space-y-3`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex rounded-full bg-[#f1f5f9] dark:bg-[#1e293b] p-0.5">
+              {(["2d", "3d"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setViewerMode(m)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${viewerMode === m ? "bg-[#0f172a] text-white dark:bg-white dark:text-[#0f172a]" : "text-[#475569] dark:text-[#94a3b8]"}`}
+                >
+                  {m === "2d" ? "2D (Fotos)" : "3D"}
+                </button>
+              ))}
+            </div>
+            <div className="inline-flex rounded-full bg-[#f1f5f9] dark:bg-[#1e293b] p-0.5">
               {(Object.keys(BODY_LABEL) as BodyType[]).map((b) => (
                 <button
                   key={b}
@@ -276,16 +290,32 @@ export function AdminVehicleAssessment() {
           </div>
 
           <div className="relative rounded-xl bg-gradient-to-b from-[#eef4fa] to-[#dbe6f1] dark:from-[#0b111a] dark:to-[#162233] h-[min(58vh,520px)] min-h-[320px] overflow-hidden">
-            <VehicleViewer3D
-              body={body}
-              bodyColor={color}
-              damage={damageSeverity}
-              view={view}
-              onPartClick={togglePart}
-              onHoverPart={setHoverLabel}
-            />
+            {viewerMode === "2d" ? (
+              <VehicleViewer2D
+                body={body}
+                make={make}
+                model={model}
+                year={year}
+                bodyColor={color}
+                damage={damageSeverity}
+                view={view.name}
+                onPartClick={togglePart}
+                onHoverPart={setHoverLabel}
+              />
+            ) : (
+              <VehicleViewer3D
+                body={body}
+                bodyColor={color}
+                damage={damageSeverity}
+                view={view}
+                onPartClick={togglePart}
+                onHoverPart={setHoverLabel}
+              />
+            )}
             <div className="pointer-events-none absolute top-2 left-3 text-[11px] font-semibold text-[#475569] dark:text-[#94a3b8]">
-              Toca una pieza para marcarla · arrastra para girar
+              {viewerMode === "2d"
+                ? "Toca una zona del vehículo para marcarla · cambia la vista abajo"
+                : "Toca una pieza para marcarla · arrastra para girar"}
             </div>
             {hoverLabel && (
               <div className="pointer-events-none absolute bottom-2 left-3 px-2.5 py-1 rounded-full bg-[#0f172a]/85 text-white text-xs font-bold">
@@ -296,16 +326,23 @@ export function AdminVehicleAssessment() {
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1">
-              {VIEWS.map(([v, l]) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setView((p) => ({ name: v, nonce: p.nonce + 1 }))}
-                  className="px-3 h-8 rounded-full text-[11px] font-bold bg-[#f1f5f9] dark:bg-[#1e293b] text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3] cursor-pointer"
-                >
-                  {l}
-                </button>
-              ))}
+              {VIEWS.filter(([v]) => viewerMode === "3d" || (v !== "iso" && v !== "top")).map(([v, l]) => {
+                const active = viewerMode === "2d" && (view.name === v || ((view.name === "iso" || view.name === "top") && v === "left"));
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setView((p) => ({ name: v, nonce: p.nonce + 1 }))}
+                    className={`px-3 h-8 rounded-full text-[11px] font-bold cursor-pointer ${
+                      active
+                        ? "bg-[#009fe3] text-white"
+                        : "bg-[#f1f5f9] dark:bg-[#1e293b] text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3]"
+                    }`}
+                  >
+                    {l}
+                  </button>
+                );
+              })}
             </div>
             <div className="flex items-center gap-3 text-[11px] font-semibold text-[#475569] dark:text-[#94a3b8]">
               {SEVERITY.map((s) => (
@@ -317,7 +354,9 @@ export function AdminVehicleAssessment() {
             </div>
           </div>
           <p className="text-[11px] text-[#64748b] dark:text-[#94a3b8]">
-            Modelo referencial según carrocería (no es el modelo exacto). Las piezas coinciden con las de la guía de precios.
+            {viewerMode === "2d"
+              ? "Vistas reales vía CarImagesAPI + zonas clickeables por carrocería conectadas a la guía de precios."
+              : "Modelo referencial según carrocería (no es el modelo exacto). Las piezas coinciden con las de la guía de precios."}
           </p>
         </div>
       </div>
@@ -325,17 +364,33 @@ export function AdminVehicleAssessment() {
       {/* ===== Derecha: vehículo, daños, estimado ===== */}
       <div className="space-y-4 min-w-0">
         <div className={`${card} p-4 space-y-3`}>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <h3 className="text-sm font-extrabold text-[#0f172a] dark:text-white">1. Vehículo</h3>
-            <button
-              type="button"
-              onClick={() => {
-                setMake(""); setYear(""); setModel(""); setVersion(""); setPlate(""); setModels([]); setDamage({});
-              }}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#64748b] hover:text-[#009fe3] cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" /> Nueva evaluación
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMake("Maxus");
+                  setModel("T60");
+                  setYear("2023");
+                  changeBody("pickup");
+                  setViewerMode("2d");
+                  setView((p) => ({ name: "left", nonce: p.nonce + 1 }));
+                }}
+                className="text-[11px] font-bold text-[#009fe3] hover:underline cursor-pointer"
+              >
+                Probar Maxus T60
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMake(""); setYear(""); setModel(""); setVersion(""); setPlate(""); setModels([]); setDamage({});
+                }}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#64748b] hover:text-[#009fe3] cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" /> Nueva evaluación
+              </button>
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <label className={label}>
