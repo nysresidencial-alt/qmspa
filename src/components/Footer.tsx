@@ -77,19 +77,21 @@ export function Footer() {
                 <Phone className="w-4 h-4" />
               </a>
               <a
-                href="https://instagram.com"
+                href="https://www.instagram.com/qm_mecanicadyp/"
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Instagram QM"
+                title="Instagram QM: @qm_mecanicadyp"
+                aria-label="Instagram Quality Maule (@qm_mecanicadyp)"
                 className="w-10 h-10 rounded-full border border-slate-300 dark:border-[#334155] flex items-center justify-center text-[#2d3139] dark:text-[#f8fafc] hover:border-[#009fe3] hover:text-[#009fe3] transition-colors bg-[#f8fafc] dark:bg-[#101620]"
               >
                 <InstagramIcon className="w-4 h-4" />
               </a>
               <a
-                href="https://facebook.com"
+                href="https://www.facebook.com/qualitymaule.spa/"
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Facebook QM"
+                title="Facebook Quality Maule SpA"
+                aria-label="Facebook Quality Maule SpA"
                 className="w-10 h-10 rounded-full border border-slate-300 dark:border-[#334155] flex items-center justify-center text-[#2d3139] dark:text-[#f8fafc] hover:border-[#009fe3] hover:text-[#009fe3] transition-colors bg-[#f8fafc] dark:bg-[#101620]"
               >
                 <FacebookIcon className="w-4 h-4" />
@@ -112,9 +114,19 @@ export function Footer() {
               </a>
             </div>
 
-            <div className="text-xs font-semibold text-slate-500 text-left md:text-right">
+            <div className="text-xs font-semibold text-slate-500 text-left md:text-right space-y-0.5">
               <div>Calle 9 Nte. 1040, Talca</div>
               <div>Tel / WhatsApp: +56 9 6393 6698</div>
+              <div>
+                <a
+                  href="https://www.instagram.com/qm_mecanicadyp/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#009fe3] transition-colors"
+                >
+                  Instagram: @qm_mecanicadyp
+                </a>
+              </div>
             </div>
           </div>
         </div>

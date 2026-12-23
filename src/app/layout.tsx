@@ -19,21 +19,26 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://qmspa.cl"),
   title: {
-    default: "Quality Maule SpA | Taller Mecánico, Desabolladura y Pintura al Horno en Talca",
+    default: "Quality Maule SpA | Taller Mecánico, Desabolladura y Pintura en Talca",
     template: "%s | Quality Maule SpA",
   },
   description:
-    "Taller automotriz integral en Calle 9 Norte 1040, Talca, Región del Maule. Especialistas en mecánica general, mantenimiento por pauta OEM, scanner computarizado, desabolladura, pintura en cabina al horno 60°C y pulido cerámico.",
+    "Taller automotriz en Talca (Calle 9 Norte 1040). Mecánica integral, scanner OBD-II, mantención por pauta OEM, frenos, desabolladura y pintura al horno 60°C.",
   keywords: [
     "taller mecánico talca",
     "taller automotriz talca",
     "desabolladura y pintura talca",
     "pintura al horno talca",
-    "mantenimiento automotriz talca",
-    "scanner automotriz talca",
-    "frenos y suspensión talca",
+    "mantención automotriz talca",
     "cambio de aceite talca",
+    "scanner automotriz talca",
+    "diagnóstico computarizado talca",
+    "frenos y suspensión talca",
+    "pre revisión técnica talca",
+    "cancha de estiraje talca",
     "pulido cerámico talca",
+    "taller multimarca talca",
+    "flotas automotrices talca",
     "quality maule",
     "qm spa",
     "calle 9 norte 1040 talca",
@@ -55,16 +60,17 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
+      { url: "/favicon.ico", sizes: "any" },
       { url: "/icons/qm-icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/qm-icon-512.png", sizes: "512x512", type: "image/png" },
     ],
-    shortcut: "/icons/qm-icon-192.png",
+    shortcut: "/favicon.ico",
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
     title: "Quality Maule SpA · Taller Mecánico, Desabolladura y Pintura en Talca",
     description:
-      "Mecánica integral, mantenimiento por pauta, desabolladura y pintura al horno presurizado 60°C en Calle 9 Norte 1040, Talca.",
+      "Mecánica integral, scanner OBD-II, mantención por pauta OEM, desabolladura y pintura al horno presurizado 60°C en Calle 9 Norte 1040, Talca.",
     url: "https://qmspa.cl",
     siteName: "Quality Maule SpA",
     locale: "es_CL",
@@ -78,15 +84,17 @@ export const metadata: Metadata = {
       },
       {
         url: "/logo-qm.png",
+        width: 1024,
+        height: 491,
         alt: "Logo Quality Maule SpA",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Quality Maule SpA | Mecánica, Desabolladura y Pintura en Talca",
+    title: "Quality Maule SpA | Taller Mecánico, Desabolladura y Pintura en Talca",
     description:
-      "Taller automotriz integral en Calle 9 Norte 1040, Talca. Mecánica, scanner, desabolladura y pintura al horno 60°C.",
+      "Taller automotriz en Calle 9 Norte 1040, Talca. Mecánica, scanner, mantención por pauta, desabolladura y pintura al horno 60°C.",
     images: ["/local-qm-hero.jpg"],
   },
 };

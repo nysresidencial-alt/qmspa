@@ -107,6 +107,16 @@ export function LocationSection() {
                       contacto@qmspa.cl
                     </a>
                   </p>
+                  <p>
+                    <a
+                      href="https://www.instagram.com/qm_mecanicadyp/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#475569] dark:text-[#94a3b8] hover:text-[#009fe3] transition-colors"
+                    >
+                      Instagram: @qm_mecanicadyp
+                    </a>
+                  </p>
                 </div>
               </div>
             </div>

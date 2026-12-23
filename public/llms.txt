@@ -14,9 +14,10 @@
 ## Divisiones y servicios principales
 1. **Mecánica & Mantenimiento:**
    - Mantención preventiva por pauta OEM y cambio de aceite sintético
-   - Diagnóstico computarizado con scanner OBD-II
+   - Diagnóstico computarizado multimarca con scanner OBD-II
    - Frenos, suspensión, tren delantero, embrague y kit de distribución
-   - Chequeo previo a revisión técnica y revisión de viaje
+   - Chequeo previo a revisión técnica (pre-revisión técnica) y revisión de viaje
+   - Atención a vehículos particulares, SUV, camionetas y flotas de empresas
 2. **Desabolladura & Pintura al Horno:**
    - Cancha de estiraje y reparación estructural de carrocería
    - Pintura automotriz en cabina presurizada al horno 60 °C
@@ -27,3 +28,4 @@
 ## Preguntas frecuentes
 - **¿Cómo agendar o cotizar?** Directamente por WhatsApp o llamada al +56 9 6393 6698, o vía correo a contacto@qmspa.cl.
 - **¿Tienen estacionamiento para clientes?** Sí, el taller cuenta con estacionamiento privado para recepción de vehículos en Calle 9 Norte 1040, Talca.
+- **¿Atienden mecánica y carrocería en el mismo lugar?** Sí, Quality Maule SpA integra mecánica general y electrónica con desabolladura estructural y pintura al horno en la misma sede de Talca.
